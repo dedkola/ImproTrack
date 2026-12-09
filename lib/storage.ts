@@ -157,6 +157,8 @@ export function HabitStorageProvider({
   // uid of the signed-in user. Async work checks it before writing to state,
   // so results that land after sign-out (or an account switch) are dropped.
   const activeUidRef = useRef<string | null>(null);
+  // uid whose first habits snapshot has arrived; gates the slug repair.
+  const habitsLoadedForUidRef = useRef<string | null>(null);
   const slugRepairDoneForUidRef = useRef<string | null>(null);
   const [liveMonth, setLiveMonth] = useState(() => toYearMonth(new Date()));
 
@@ -167,7 +169,10 @@ export function HabitStorageProvider({
       return;
     }
 
+    const previousUid = activeUidRef.current;
     activeUidRef.current = user?.uid ?? null;
+    habitsLoadedForUidRef.current = null;
+    slugRepairDoneForUidRef.current = null;
 
     if (!user) {
       setHabits([]);
@@ -201,10 +206,18 @@ export function HabitStorageProvider({
 
     loadedMonthsRef.current = new Set();
 
+    if (previousUid !== null && previousUid !== user.uid) {
+      // Direct account switch: drop the previous account's records.
+      setServerRecords({});
+      setCachedRecords({});
+      setPendingRecordPatches({});
+    }
+
     const unsubscribeHabits = listenToUserHabits(
       user.uid,
       (nextHabits) => {
         hasBootstrappedHabitsRef.current = true;
+        habitsLoadedForUidRef.current = user.uid;
         setHabits(sortHabits(normalizeHabits(nextHabits)));
         setIsLoadingHabits(false);
       },
@@ -285,13 +298,9 @@ export function HabitStorageProvider({
     return () => {
       unsubscribeRecords();
       // When the live month moves on, keep the outgoing month's data as a
-      // cached layer so it doesn't disappear from the UI. (On sign-out the
-      // auth effect clears the cache right after this.)
-      if (activeUidRef.current === user.uid) {
-        setCachedRecords((current) =>
-          mergeRecordLayers(current, latestSnapshot),
-        );
-      }
+      // cached layer so it doesn't disappear from the UI. On sign-out or an
+      // account switch the auth effect runs next and clears the cache.
+      setCachedRecords((current) => mergeRecordLayers(current, latestSnapshot));
     };
   }, [isAuthLoading, user, liveMonth]);
 
@@ -300,7 +309,7 @@ export function HabitStorageProvider({
   useEffect(() => {
     if (
       !user ||
-      isLoadingHabits ||
+      habitsLoadedForUidRef.current !== user.uid ||
       slugRepairDoneForUidRef.current === user.uid
     ) {
       return;
@@ -326,7 +335,7 @@ export function HabitStorageProvider({
     saveUserHabitSlugs(user.uid, repairs).catch((nextError: unknown) => {
       console.error("[storage] Failed to repair habit slugs.", nextError);
     });
-  }, [habits, isLoadingHabits, user]);
+  }, [habits, user]);
 
   const persistedRecords = useMemo(
     () => mergeRecordLayers(cachedRecords, serverRecords),

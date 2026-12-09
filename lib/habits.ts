@@ -249,15 +249,15 @@ export function normalizeSlotKey(slotName: string): string {
 const FALLBACK_SLUG = "habit";
 
 /**
- * Builds a URL slug from a habit name. Letters and digits from any script are
- * kept ("Бег утром" -> "бег-утром"), so non-Latin names never produce an
+ * Builds a URL slug from a habit name. Letters, combining marks and digits
+ * from any script are kept ("Бег утром" -> "бег-утром"), so non-Latin names never produce an
  * empty slug. Names without letters or digits fall back to "habit".
  */
 export function slugify(name: string): string {
   const slug = name
     .normalize("NFKC")
     .toLowerCase()
-    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, "-")
     .replace(/^-+|-+$/g, "");
 
   return slug || FALLBACK_SLUG;

@@ -20,6 +20,7 @@ function checkHabitSlugs() {
   assert.equal(slugify("Morning Run!"), "morning-run");
   assert.equal(slugify("Бег утром"), "бег-утром", "Cyrillic names keep letters");
   assert.equal(slugify("读书"), "读书", "CJK names keep characters");
+  assert.equal(slugify("हिन्दी पढ़ना"), "हिन्दी-पढ़ना", "Combining marks are kept");
   assert.equal(slugify("🔥🔥"), "habit", "Symbol-only names fall back");
   assert.equal(
     makeUniqueSlug("run", (slug) => ["run", "run-2"].includes(slug)),

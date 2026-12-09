@@ -259,10 +259,13 @@ export async function deleteUserHabit(userId: string, habitId: string) {
     recordRefs
       .slice(start, start + RECORD_CLEANUP_BATCH_SIZE)
       .forEach((recordRef) => {
-        batch.update(recordRef, {
-          [`entries.${habitId}`]: deleteField(),
-          _updatedAt: serverTimestamp(),
-        });
+        batch.update(
+          recordRef,
+          new FieldPath("entries", habitId),
+          deleteField(),
+          "_updatedAt",
+          serverTimestamp(),
+        );
       });
     await batch.commit();
   }
