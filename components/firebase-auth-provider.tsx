@@ -1,9 +1,8 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { onIdTokenChanged, type User } from "firebase/auth";
-import { getFirebaseAuth } from "@/lib/firebase/auth";
-import { hasFirebaseClientConfig } from "@/lib/firebase/client";
+import type { User } from "firebase/auth";
+import { hasFirebaseClientConfig } from "@/lib/firebase/config";
 
 export type FirebaseAuthUser = Pick<
   User,
@@ -34,10 +33,19 @@ export function FirebaseAuthProvider({
     }
 
     let isMounted = true;
+    let unsubscribe: (() => void) | undefined;
 
-    const unsubscribe = onIdTokenChanged(
-      getFirebaseAuth(),
-      async (nextUser) => {
+    // The Auth SDK is loaded after hydration so it stays out of the initial
+    // bundle of every page (public pages only need it for the header button).
+    async function subscribe() {
+      const [{ onIdTokenChanged }, { getFirebaseAuth }] = await Promise.all([
+        import("firebase/auth"),
+        import("@/lib/firebase/auth"),
+      ]);
+
+      if (!isMounted) return;
+
+      unsubscribe = onIdTokenChanged(getFirebaseAuth(), async (nextUser) => {
         try {
           if (nextUser) {
             await nextUser.getIdToken();
@@ -59,12 +67,19 @@ export function FirebaseAuthProvider({
             setIsLoading(false);
           }
         }
-      },
-    );
+      });
+    }
+
+    subscribe().catch((error: unknown) => {
+      console.error("[auth] Failed to load Firebase Auth.", error);
+      if (isMounted) {
+        setIsLoading(false);
+      }
+    });
 
     return () => {
       isMounted = false;
-      unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 

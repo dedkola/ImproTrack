@@ -12,8 +12,18 @@ const allowedDevOrigins = Array.from(
   ),
 );
 
+// Versions the service worker's caches per deploy (see public/sw.js).
+const serviceWorkerVersion = (
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  process.env.GITHUB_SHA ??
+  Date.now().toString(36)
+).slice(0, 12);
+
 const nextConfig: NextConfig = {
   allowedDevOrigins,
+  env: {
+    NEXT_PUBLIC_SW_VERSION: serviceWorkerVersion,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 365, // 1 year in seconds

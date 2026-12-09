@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { PublicPageShell } from "@/components/public-page-shell";
-import { CRAWLER_BLOCKED_PATHS, PUBLIC_SITE_ROUTES } from "@/lib/public-routes";
 import { useTranslation } from "@/components/i18n-provider";
 import type { Translations } from "@/lib/i18n";
 
@@ -28,7 +27,23 @@ const routeTranslationKeys: Record<
   },
 };
 
-export function SitemapPage() {
+export type SitemapRouteLink = {
+  href: string;
+  title: string;
+  description: string;
+};
+
+/**
+ * Route data comes from the server page as props, so the full SEO content
+ * module behind it stays out of this client component's bundle.
+ */
+export function SitemapPage({
+  routes,
+  crawlerBlockedPaths,
+}: {
+  routes: SitemapRouteLink[];
+  crawlerBlockedPaths: string[];
+}) {
   const { t } = useTranslation();
   const seoFiles = [
     {
@@ -73,7 +88,7 @@ export function SitemapPage() {
         </div>
 
         <section className="mt-6 grid gap-4 md:grid-cols-2">
-          {PUBLIC_SITE_ROUTES.map((route) => {
+          {routes.map((route) => {
             const display = routeTranslationKeys[route.href];
 
             return (
@@ -138,7 +153,7 @@ export function SitemapPage() {
               {t("sitemap_blocked_desc")}
             </p>
             <div className="mt-5 flex flex-wrap gap-3">
-              {CRAWLER_BLOCKED_PATHS.map((path) => (
+              {crawlerBlockedPaths.map((path) => (
                 <span
                   key={path}
                   className="rounded-full border border-black/[0.06] bg-white px-3 py-1.5 text-[13px] font-semibold text-ink-700 shadow-[var(--shadow-card)]"

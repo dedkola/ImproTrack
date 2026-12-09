@@ -2,10 +2,9 @@
 
 import { useEffect } from "react";
 import {
-  getFirebaseApp,
   getFirebaseMeasurementId,
   hasFirebaseClientConfig,
-} from "@/lib/firebase/client";
+} from "@/lib/firebase/config";
 
 export function FirebaseAnalytics() {
   useEffect(() => {
@@ -17,8 +16,11 @@ export function FirebaseAnalytics() {
       }
 
       try {
-        const { getAnalytics, isSupported } =
-          await import("firebase/analytics");
+        const [{ getAnalytics, isSupported }, { getFirebaseApp }] =
+          await Promise.all([
+            import("firebase/analytics"),
+            import("@/lib/firebase/client"),
+          ]);
         const supported = await isSupported();
 
         if (!supported || !isMounted) {
