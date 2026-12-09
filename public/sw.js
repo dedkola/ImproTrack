@@ -1,54 +1,67 @@
-const CACHE_VERSION = "improtrack-v2";
+// The page registers this worker as /sw.js?v=<build id>, so every deploy
+// installs a fresh worker with its own caches and drops the old ones.
+const BUILD_VERSION =
+  new URL(self.location.href).searchParams.get("v") || "dev";
+const CACHE_VERSION = `improtrack-${BUILD_VERSION}`;
 const CORE_CACHE = `${CACHE_VERSION}-core`;
 const RUNTIME_CACHE = `${CACHE_VERSION}-runtime`;
+const MAX_RUNTIME_ENTRIES = 150;
+// Keep the install small: the offline page, the app entry points and icons.
+// Screenshots and other pages are cached at runtime once visited.
 const CORE_ASSETS = [
   "/",
   "/offline",
-  "/privacy",
-  "/terms",
-  "/sitemap",
   "/dashboard",
-  "/dashboard/archive",
-  "/dashboard/settings",
-  "/dashboard/stats",
   "/manifest.webmanifest",
   "/favicon.ico",
   "/apple-icon.png",
   "/icon.svg",
   "/icon-192.png",
   "/icon-512.png",
-  "/safari-pinned-tab.svg",
   "/logo.svg",
-  "/brand/home-collage.png",
-  "/brand/dashboard-shot.png",
-  "/brand/global-statistic.png",
-  "/brand/ios.jpeg",
-  "/brand/stats-shot.png",
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CORE_CACHE)
-      .then((cache) => cache.addAll(CORE_ASSETS))
+      // Cache assets one by one: a single failed request must not abort the
+      // whole install the way cache.addAll() would.
+      .then((cache) =>
+        Promise.allSettled(CORE_ASSETS.map((asset) => cache.add(asset))),
+      )
       .then(() => self.skipWaiting()),
   );
 });
 
 self.addEventListener("activate", (event) => {
+  const currentCaches = new Set([CORE_CACHE, RUNTIME_CACHE]);
+
   event.waitUntil(
     caches
       .keys()
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => !key.startsWith(CACHE_VERSION))
+            .filter((key) => !currentCaches.has(key))
             .map((key) => caches.delete(key)),
         ),
       )
       .then(() => self.clients.claim()),
   );
 });
+
+async function putInRuntimeCache(request, response) {
+  const cache = await caches.open(RUNTIME_CACHE);
+  await cache.put(request, response);
+
+  // Evict the oldest entries (keys() is in insertion order).
+  const keys = await cache.keys();
+  const overflow = keys.length - MAX_RUNTIME_ENTRIES;
+  if (overflow > 0) {
+    await Promise.all(keys.slice(0, overflow).map((key) => cache.delete(key)));
+  }
+}
 
 self.addEventListener("fetch", (event) => {
   const { request } = event;
@@ -88,8 +101,7 @@ async function handleNavigationRequest(request) {
     const response = await fetch(request);
 
     if (response.ok) {
-      const cache = await caches.open(RUNTIME_CACHE);
-      await cache.put(request, response.clone());
+      await putInRuntimeCache(request, response.clone());
     }
 
     return response;
@@ -123,8 +135,7 @@ async function handleStaticRequest(request) {
   const response = await fetch(request);
 
   if (response.ok) {
-    const cache = await caches.open(RUNTIME_CACHE);
-    await cache.put(request, response.clone());
+    await putInRuntimeCache(request, response.clone());
   }
 
   return response;
@@ -135,8 +146,7 @@ async function handleGenericRequest(request) {
     const response = await fetch(request);
 
     if (response.ok) {
-      const cache = await caches.open(RUNTIME_CACHE);
-      await cache.put(request, response.clone());
+      await putInRuntimeCache(request, response.clone());
     }
 
     return response;
