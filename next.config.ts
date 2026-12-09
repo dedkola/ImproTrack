@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import packageJson from "./package.json";
 
 const allowedDevOrigins = Array.from(
   new Set(
@@ -14,6 +15,10 @@ const allowedDevOrigins = Array.from(
 
 const nextConfig: NextConfig = {
   allowedDevOrigins,
+  env: {
+    // Shown in the public footer; read at build time so it never drifts from package.json.
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
+  },
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 60 * 60 * 24 * 365, // 1 year in seconds

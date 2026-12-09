@@ -2,44 +2,50 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Download, Menu, X } from "lucide-react";
+import { ArrowRight, Download, Menu, X } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { AuthControls } from "@/components/auth-controls";
-import { Footer } from "@/components/footer";
+import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { PublicFooter } from "@/components/public-footer";
 import { usePwaInstall } from "@/components/pwa-controller";
 import { useTranslation } from "@/components/i18n-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-
-type PublicPageNavLink = {
-  href: string;
-  label: string;
-};
+import type { PublicNavLink as PublicPageNavLink } from "@/lib/public-nav";
 
 type PublicPageShellProps = {
   children: React.ReactNode;
   navLinks?: PublicPageNavLink[];
+  /** Kept for callers; the header and footer always use the wide container. */
   width?: "standard" | "wide";
 };
 
 function PublicNavLink({
   href,
   label,
+  isActive,
+  className,
   onNavigate,
-}: PublicPageNavLink & { onNavigate?: () => void }) {
-  const classes =
-    "rounded-lg px-1 py-1 transition-colors hover:text-ink-950 focus-visible:text-ink-950";
-
+}: PublicPageNavLink & {
+  isActive: boolean;
+  className: string;
+  onNavigate?: () => void;
+}) {
   if (href.startsWith("#")) {
     return (
-      <a href={href} className={classes} onClick={onNavigate}>
+      <a href={href} className={className} onClick={onNavigate}>
         {label}
       </a>
     );
   }
 
   return (
-    <Link href={href} className={classes} onClick={onNavigate}>
+    <Link
+      href={href}
+      className={className}
+      aria-current={isActive ? "page" : undefined}
+      onClick={onNavigate}
+    >
       {label}
     </Link>
   );
@@ -48,10 +54,9 @@ function PublicNavLink({
 export function PublicPageShell({
   children,
   navLinks = [],
-  width = "wide",
 }: PublicPageShellProps) {
   const { t } = useTranslation();
-  const widthClass = width === "standard" ? "max-w-5xl" : "max-w-6xl";
+  const { user } = useFirebaseAuth();
   const pathname = usePathname();
   const mobileMenuId = useId();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -62,12 +67,15 @@ export function PublicPageShell({
     setMobileMenuOpen(false);
   }, [pathname]);
 
-  const installPillLabel = installMode === "ios" ? t("install_app_short") : t("install_app");
+  const installLabel =
+    installMode === "ios" ? t("install_app_short") : t("install_app");
   const mobileInstallLabel =
     installMode === "ios" ? t("install_how") : t("install_app");
+  const showInstall = hasMounted && isInstallAvailable;
+  const ctaLabel = user ? t("auth_open_dashboard") : t("public_start_tracking");
 
   return (
-    <div className="public-backdrop relative min-h-screen overflow-hidden text-ink-950">
+    <div className="pub-page relative min-h-screen">
       <a
         href="#main-content"
         className="sr-only z-[120] rounded-xl bg-ink-950 px-4 py-2 text-[14px] font-semibold text-white shadow-lg focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
@@ -75,13 +83,11 @@ export function PublicPageShell({
         {t("skip_to_content")}
       </a>
 
-      <header className="header-bar sticky top-0 z-40">
-        <div
-          className={`page-shell mx-auto flex ${widthClass} items-center justify-between gap-4 py-3 sm:gap-6 sm:py-3.5`}
-        >
-          <Link href="/" className="flex items-center gap-2 sm:gap-2.5">
-            <img src="/logo.svg" alt="ImproTrack" className="h-8 w-8 sm:h-9 sm:w-9" />
-            <span className="font-display text-[17px] font-semibold text-ink-950 sm:text-[18px]">
+      <header className="pub-header sticky top-0 z-40">
+        <div className="mx-auto flex max-w-[1240px] items-center gap-3 px-4 py-3 sm:px-6 md:gap-6 md:px-12 md:py-4">
+          <Link href="/" className="flex shrink-0 items-center gap-2.5">
+            <img src="/logo.svg" alt="" className="h-8 w-8" />
+            <span className="pub-display text-[19px] tracking-[-0.02em] max-sm:sr-only">
               ImproTrack
             </span>
           </Link>
@@ -89,33 +95,49 @@ export function PublicPageShell({
           {navLinks.length > 0 ? (
             <nav
               aria-label={t("public_nav_aria")}
-              className="hidden items-center gap-5 text-[14px] font-medium text-ink-700 md:flex"
+              className="pub-nav-track hidden items-center gap-1 rounded-full p-1 text-[14px] font-medium lg:flex"
             >
               {navLinks.map((link) => (
-                <PublicNavLink key={`${link.href}-${link.label}`} {...link} />
+                <PublicNavLink
+                  key={`${link.href}-${link.label}`}
+                  {...link}
+                  isActive={pathname === link.href}
+                  className="pub-nav-link"
+                />
               ))}
             </nav>
           ) : null}
 
-          <div className="flex items-center gap-2">
-            <ThemeToggle showLabel={false} />
-            {hasMounted && isInstallAvailable ? (
+          <div className="ms-auto flex items-center gap-1 sm:gap-2">
+            {/* Below sm these two live in the menu panel to keep the bar on one line. */}
+            <div className="hidden items-center gap-1 sm:flex sm:gap-2">
+              <ThemeToggle showLabel={false} />
+              <LanguageSwitcher />
+            </div>
+
+            {showInstall ? (
               <button
                 type="button"
                 onClick={() => void requestInstall()}
-                className="pill-btn inline-flex min-h-10 items-center gap-2 rounded-full border border-[#6D28D9]/15 bg-white/90 px-3 py-2 text-[13px] font-semibold text-[#6D28D9] shadow-[var(--shadow-card)] transition-colors hover:bg-white sm:px-4 sm:text-[14px]"
+                className="pub-btn pub-btn-ghost pub-btn-sm hidden text-(--pub-accent-text) md:inline-flex"
               >
-                <Download className="h-4 w-4" strokeWidth={1.8} />
-                <span className="hidden sm:inline">{installPillLabel}</span>
-                <span className="sm:hidden">{t("install_app_short")}</span>
+                <Download className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                {installLabel}
               </button>
             ) : null}
 
-            <LanguageSwitcher />
-
-            <div className="hidden md:block">
+            <div className="hidden lg:block">
               <AuthControls variant="landing" />
             </div>
+
+            <Link href="/dashboard" className="pub-btn pub-btn-accent pub-btn-sm whitespace-nowrap">
+              {ctaLabel}
+              <ArrowRight
+                className="hidden h-4 w-4 sm:block rtl:rotate-180"
+                strokeWidth={2}
+                aria-hidden="true"
+              />
+            </Link>
 
             <button
               type="button"
@@ -123,12 +145,12 @@ export function PublicPageShell({
               aria-controls={mobileMenuId}
               aria-label={mobileMenuOpen ? t("close_menu") : t("open_menu")}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="tap-target inline-flex items-center justify-center rounded-xl border border-black/[0.06] bg-white/80 text-ink-950 shadow-[var(--shadow-card)] md:hidden"
+              className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-(--pub-border) text-(--pub-ink) lg:hidden"
             >
               {mobileMenuOpen ? (
-                <X className="h-4 w-4" strokeWidth={1.8} />
+                <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               ) : (
-                <Menu className="h-4 w-4" strokeWidth={1.8} />
+                <Menu className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
               )}
             </button>
           </div>
@@ -136,56 +158,56 @@ export function PublicPageShell({
 
         <div
           id={mobileMenuId}
-          className={`${mobileMenuOpen ? "block" : "hidden"} border-t border-black/[0.06] md:hidden`}
+          className={`${mobileMenuOpen ? "block" : "hidden"} border-t border-(--pub-line) lg:hidden`}
         >
-          <div className={`page-shell mx-auto ${widthClass} py-3`}>
-            <div className="surface-panel rounded-[24px] p-3.5">
-              {navLinks.length > 0 ? (
-                <nav
-                  aria-label={t("public_nav_mobile_aria")}
-                  className="flex flex-col gap-1 text-[14px] font-medium text-ink-700"
-                >
-                  {navLinks.map((link) => (
-                    <PublicNavLink
-                      key={`${link.href}-${link.label}-mobile`}
-                      {...link}
-                      onNavigate={() => setMobileMenuOpen(false)}
-                    />
-                  ))}
-                </nav>
-              ) : null}
-
-              {hasMounted && isInstallAvailable ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMobileMenuOpen(false);
-                    void requestInstall();
-                  }}
-                  className={`pill-btn w-full rounded-2xl border border-[#6D28D9]/15 bg-white px-4 py-3 text-left text-[14px] font-semibold text-[#6D28D9] shadow-[var(--shadow-card)] ${navLinks.length > 0 ? "mt-3" : ""}`}
-                >
-                  <span className="flex items-center gap-2">
-                    <Download className="h-4 w-4" strokeWidth={1.8} />
-                    {mobileInstallLabel}
-                  </span>
-                </button>
-              ) : null}
-
-              <div
-                className={`${navLinks.length > 0 || (hasMounted && isInstallAvailable) ? "mt-3 border-t border-black/[0.06] pt-3" : ""}`}
+          <div className="mx-auto max-w-[1240px] px-4 py-3 sm:px-6 md:px-12">
+            {navLinks.length > 0 ? (
+              <nav
+                aria-label={t("public_nav_mobile_aria")}
+                className="grid gap-1 text-[16px] font-medium"
               >
-                <AuthControls variant="landing" />
+                {navLinks.map((link) => (
+                  <PublicNavLink
+                    key={`${link.href}-${link.label}-mobile`}
+                    {...link}
+                    isActive={pathname === link.href}
+                    className="pub-nav-link flex min-h-11 items-center"
+                    onNavigate={() => setMobileMenuOpen(false)}
+                  />
+                ))}
+              </nav>
+            ) : null}
+
+            {showInstall ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  void requestInstall();
+                }}
+                className="pub-btn pub-btn-ghost pub-btn-sm mt-2 w-full justify-start text-(--pub-accent-text)"
+              >
+                <Download className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
+                {mobileInstallLabel}
+              </button>
+            ) : null}
+
+            <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-(--pub-line) pt-3">
+              <div className="flex items-center gap-2 sm:hidden">
+                <ThemeToggle showLabel={false} />
+                <LanguageSwitcher />
               </div>
+              <AuthControls variant="landing" />
             </div>
           </div>
         </div>
       </header>
 
-      <main id="main-content" className="relative z-10">
+      <main id="main-content" className="relative">
         {children}
       </main>
 
-      <Footer />
+      <PublicFooter />
     </div>
   );
 }
