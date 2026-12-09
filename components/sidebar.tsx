@@ -13,7 +13,11 @@ import {
 import { AuthControls } from "@/components/auth-controls";
 import { HabitIcon } from "@/components/habit-icon";
 import { useTranslation } from "@/components/i18n-provider";
-import { HabitDefinition } from "@/lib/habits";
+import {
+  getHabitHref,
+  HabitDefinition,
+  safeDecodeURIComponent,
+} from "@/lib/habits";
 import {
   accentClass,
   accentStyle,
@@ -152,7 +156,7 @@ export function Sidebar({
                 {habits.map((habit) => (
                   <NavItem
                     key={habit.id}
-                    href={`/dashboard/habits/${habit.slug}`}
+                    href={getHabitHref(habit.slug)}
                     label={habit.name}
                     icon={
                       <HabitIcon
@@ -162,7 +166,10 @@ export function Sidebar({
                         style={accentStyle(habit.tone)}
                       />
                     }
-                    active={pathname === `/dashboard/habits/${habit.slug}`}
+                    active={
+                      safeDecodeURIComponent(pathname) ===
+                      `/dashboard/habits/${habit.slug}`
+                    }
                     badge={
                       <span
                         className={`h-2 w-2 rounded-full ${fillClass(habit.tone)}`}

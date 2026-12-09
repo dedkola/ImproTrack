@@ -28,12 +28,17 @@ import {
   listenToUserRecordsInRange,
   saveUserHabit,
   saveUserHabitOrder,
+  saveUserHabitSlugs,
   saveUserRecordSlots,
+  updateUserHabitFields,
 } from "@/lib/firebase/habit-store";
 import {
   getNormalizedFrequency,
   HabitDefinition,
+  isBrokenSlug,
+  makeUniqueSlug,
   normalizeTimeSlots,
+  safeDecodeURIComponent,
   slugify,
 } from "@/lib/habits";
 import {
@@ -149,6 +154,11 @@ export function HabitStorageProvider({
   const hasBootstrappedRecordsRef = useRef(false);
   const fullHistoryLoadedRef = useRef(false);
   const isLoadingFullHistoryRef = useRef(false);
+  // uid of the signed-in user. Async work checks it before writing to state,
+  // so results that land after sign-out (or an account switch) are dropped.
+  const activeUidRef = useRef<string | null>(null);
+  const slugRepairDoneForUidRef = useRef<string | null>(null);
+  const [liveMonth, setLiveMonth] = useState(() => toYearMonth(new Date()));
 
   useEffect(() => {
     if (isAuthLoading) {
@@ -156,6 +166,8 @@ export function HabitStorageProvider({
       setIsLoadingRecords(true);
       return;
     }
+
+    activeUidRef.current = user?.uid ?? null;
 
     if (!user) {
       setHabits([]);
@@ -187,11 +199,7 @@ export function HabitStorageProvider({
     fullHistoryLoadedRef.current = false;
     isLoadingFullHistoryRef.current = false;
 
-    const now = new Date();
-    const fromKey = toDateKey(startOfMonth(now));
-    const toKey = toDateKey(endOfMonth(now));
-    const currentYearMonth = toYearMonth(now);
-    loadedMonthsRef.current = new Set([currentYearMonth]);
+    loadedMonthsRef.current = new Set();
 
     const unsubscribeHabits = listenToUserHabits(
       user.uid,
@@ -216,12 +224,44 @@ export function HabitStorageProvider({
       },
     );
 
+    return () => {
+      unsubscribeHabits();
+    };
+  }, [isAuthLoading, user]);
+
+  // Keep `liveMonth` in step with the calendar, so a tab left open across a
+  // month boundary moves its live record subscription to the new month.
+  useEffect(() => {
+    const syncLiveMonth = () => setLiveMonth(toYearMonth(new Date()));
+    const intervalId = window.setInterval(syncLiveMonth, 60_000);
+    document.addEventListener("visibilitychange", syncLiveMonth);
+
+    return () => {
+      window.clearInterval(intervalId);
+      document.removeEventListener("visibilitychange", syncLiveMonth);
+    };
+  }, []);
+
+  // Live subscription to the current month's records.
+  useEffect(() => {
+    if (isAuthLoading || !user) {
+      return;
+    }
+
+    const [year, month] = liveMonth.split("-").map(Number);
+    const monthDate = new Date(year, month - 1, 1);
+    const fromKey = toDateKey(startOfMonth(monthDate));
+    const toKey = toDateKey(endOfMonth(monthDate));
+    loadedMonthsRef.current = new Set([...loadedMonthsRef.current, liveMonth]);
+    let latestSnapshot: HabitRecords = {};
+
     const unsubscribeRecords = listenToUserRecordsInRange(
       user.uid,
       fromKey,
       toKey,
       (nextRecords) => {
         hasBootstrappedRecordsRef.current = true;
+        latestSnapshot = nextRecords;
         setServerRecords(nextRecords);
         setIsLoadingRecords(false);
       },
@@ -243,10 +283,50 @@ export function HabitStorageProvider({
     );
 
     return () => {
-      unsubscribeHabits();
       unsubscribeRecords();
+      // When the live month moves on, keep the outgoing month's data as a
+      // cached layer so it doesn't disappear from the UI. (On sign-out the
+      // auth effect clears the cache right after this.)
+      if (activeUidRef.current === user.uid) {
+        setCachedRecords((current) =>
+          mergeRecordLayers(current, latestSnapshot),
+        );
+      }
     };
-  }, [isAuthLoading, user]);
+  }, [isAuthLoading, user, liveMonth]);
+
+  // One-time repair of empty / suffix-only slugs created by the old
+  // ASCII-only slugify for non-Latin habit names.
+  useEffect(() => {
+    if (
+      !user ||
+      isLoadingHabits ||
+      slugRepairDoneForUidRef.current === user.uid
+    ) {
+      return;
+    }
+
+    slugRepairDoneForUidRef.current = user.uid;
+    const brokenHabits = habits.filter((habit) => isBrokenSlug(habit.slug));
+    if (brokenHabits.length === 0) return;
+
+    const takenSlugs = new Set(
+      habits
+        .filter((habit) => !isBrokenSlug(habit.slug))
+        .map((habit) => habit.slug),
+    );
+    const repairs = brokenHabits.map((habit) => {
+      const slug = makeUniqueSlug(slugify(habit.name), (candidate) =>
+        takenSlugs.has(candidate),
+      );
+      takenSlugs.add(slug);
+      return { habitId: habit.id, slug };
+    });
+
+    saveUserHabitSlugs(user.uid, repairs).catch((nextError: unknown) => {
+      console.error("[storage] Failed to repair habit slugs.", nextError);
+    });
+  }, [habits, isLoadingHabits, user]);
 
   const persistedRecords = useMemo(
     () => mergeRecordLayers(cachedRecords, serverRecords),
@@ -298,8 +378,12 @@ export function HabitStorageProvider({
 
       try {
         const fetched = await fetchRecordsInRange(user.uid, fromKey, toKey);
-        setCachedRecords((current) => mergeRecordLayers(current, fetched));
-      } catch {
+        if (activeUidRef.current !== user.uid) return;
+        // This month was not loaded before, so anything already cached for it
+        // comes from toggles made while the fetch was in flight: keep those.
+        setCachedRecords((current) => mergeRecordLayers(fetched, current));
+      } catch (nextError) {
+        console.error(`[storage] Failed to load records for ${yearMonth}.`, nextError);
         loadedMonthsRef.current = new Set(
           [...loadedMonthsRef.current].filter((m) => m !== yearMonth),
         );
@@ -322,10 +406,12 @@ export function HabitStorageProvider({
 
     try {
       const fetched = await fetchAllRecords(user.uid);
+      if (activeUidRef.current !== user.uid) return;
       setCachedRecords((current) => mergeRecordLayers(current, fetched));
       fullHistoryLoadedRef.current = true;
       setFullHistoryState(getReadyFullHistoryState());
     } catch (nextError) {
+      if (activeUidRef.current !== user.uid) return;
       fullHistoryLoadedRef.current = false;
       setFullHistoryState(
         getErroredFullHistoryState(
@@ -398,13 +484,9 @@ export function HabitStorageProvider({
       );
       const baseSlug = slugify(habit.name);
       const id = `${baseSlug}-${Date.now().toString(36)}`;
-      let finalSlug = baseSlug;
-      let counter = 2;
-
-      while (habits.some((entry) => entry.slug === finalSlug)) {
-        finalSlug = `${baseSlug}-${counter}`;
-        counter += 1;
-      }
+      const finalSlug = makeUniqueSlug(baseSlug, (candidate) =>
+        habits.some((entry) => entry.slug === candidate),
+      );
 
       const nextHabit: HabitDefinition = {
         ...habit,
@@ -454,16 +536,9 @@ export function HabitStorageProvider({
       let nextSlug = merged.slug;
 
       if (updates.name && updates.name !== currentHabit.name) {
-        const baseSlug = slugify(updates.name);
-        nextSlug = baseSlug;
-        let counter = 2;
-
-        while (
-          habits.some((habit) => habit.id !== id && habit.slug === nextSlug)
-        ) {
-          nextSlug = `${baseSlug}-${counter}`;
-          counter += 1;
-        }
+        nextSlug = makeUniqueSlug(slugify(updates.name), (candidate) =>
+          habits.some((habit) => habit.id !== id && habit.slug === candidate),
+        );
       }
 
       const nextHabit: HabitDefinition = {
@@ -496,14 +571,8 @@ export function HabitStorageProvider({
 
       beginMutation();
 
-      const knownDateKeys = Object.keys(mergedRecords[id] ?? {});
-
       try {
-        await deleteUserHabit(
-          user.uid,
-          id,
-          knownDateKeys.length > 0 ? knownDateKeys : undefined,
-        );
+        await deleteUserHabit(user.uid, id);
         finishMutation();
       } catch (nextError) {
         finishMutation(
@@ -515,7 +584,7 @@ export function HabitStorageProvider({
         );
       }
     },
-    [beginMutation, finishMutation, mergedRecords, user],
+    [beginMutation, finishMutation, user],
   );
 
   const archiveHabit = useCallback(
@@ -526,7 +595,7 @@ export function HabitStorageProvider({
       beginMutation();
 
       try {
-        await saveUserHabit(user.uid, { ...currentHabit, archived: true });
+        await updateUserHabitFields(user.uid, id, { archived: true });
         finishMutation();
       } catch (nextError) {
         finishMutation(
@@ -548,17 +617,13 @@ export function HabitStorageProvider({
 
       beginMutation();
 
-      const nextHabit =
+      const fields =
         typeof currentHabit.sortOrder === "number"
-          ? { ...currentHabit, archived: false }
-          : {
-              ...currentHabit,
-              archived: false,
-              sortOrder: getNextSortOrder(habits),
-            };
+          ? { archived: false }
+          : { archived: false, sortOrder: getNextSortOrder(habits) };
 
       try {
-        await saveUserHabit(user.uid, nextHabit);
+        await updateUserHabitFields(user.uid, id, fields);
         finishMutation();
       } catch (nextError) {
         finishMutation(
@@ -654,6 +719,7 @@ export function HabitStorageProvider({
         await saveUserRecordSlots(user.uid, dateKey, habitId, nextSlots, {
           useLegacyBoolean: allowSingleSlotFallback,
         });
+        if (activeUidRef.current !== user.uid) return;
         setCachedRecords((current) =>
           upsertDaySlots(current, habitId, dateKey, nextSlots),
         );
@@ -683,7 +749,11 @@ export function HabitStorageProvider({
   );
 
   const getHabitBySlug = useCallback(
-    (slug: string) => habits.find((habit) => habit.slug === slug),
+    (slug: string) => {
+      // Route params may arrive percent-encoded for non-Latin slugs.
+      const decodedSlug = safeDecodeURIComponent(slug);
+      return habits.find((habit) => habit.slug === decodedSlug);
+    },
     [habits],
   );
 

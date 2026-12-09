@@ -246,9 +246,59 @@ export function normalizeSlotKey(slotName: string): string {
   return slotName.trim().toLowerCase();
 }
 
+const FALLBACK_SLUG = "habit";
+
+/**
+ * Builds a URL slug from a habit name. Letters and digits from any script are
+ * kept ("Бег утром" -> "бег-утром"), so non-Latin names never produce an
+ * empty slug. Names without letters or digits fall back to "habit".
+ */
 export function slugify(name: string): string {
-  return name
+  const slug = name
+    .normalize("NFKC")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "");
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return slug || FALLBACK_SLUG;
+}
+
+/**
+ * Returns `baseSlug`, or `baseSlug-2`, `baseSlug-3`, ... — the first one
+ * `isTaken` rejects.
+ */
+export function makeUniqueSlug(
+  baseSlug: string,
+  isTaken: (slug: string) => boolean,
+): string {
+  let slug = baseSlug;
+  let counter = 2;
+
+  while (isTaken(slug)) {
+    slug = `${baseSlug}-${counter}`;
+    counter += 1;
+  }
+
+  return slug;
+}
+
+/**
+ * Slugs created by the old ASCII-only slugify for non-Latin names were empty
+ * ("") or suffix-only ("-2"). A valid slug never starts with "-".
+ */
+export function isBrokenSlug(slug: string | undefined): boolean {
+  return !slug || slug.startsWith("-");
+}
+
+export function getHabitHref(slug: string): string {
+  return `/dashboard/habits/${encodeURIComponent(slug)}`;
+}
+
+/** Decodes a URL path segment; returns the input unchanged if it is malformed. */
+export function safeDecodeURIComponent(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }

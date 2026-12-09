@@ -9,7 +9,7 @@ import {
   Plus,
 } from "lucide-react";
 import { formatLongDate, type DateRange, parseDateKey } from "@/lib/date";
-import type { HabitDefinition } from "@/lib/habits";
+import { getHabitHref, type HabitDefinition } from "@/lib/habits";
 import type { Translations } from "@/lib/i18n";
 import {
   accentClass,
@@ -416,7 +416,7 @@ export function MobileMatrixSection({
             >
               <div className="flex items-start gap-3">
                 <Link
-                  href={`/dashboard/habits/${habit.slug}`}
+                  href={getHabitHref(habit.slug)}
                   aria-label={t("tracker_open_stats", { name: habit.name })}
                   className="flex min-w-0 flex-1 items-start gap-3 rounded-[18px] transition-colors hover:bg-black/[0.02] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#6D28D9]/35"
                 >
@@ -864,7 +864,7 @@ export function DesktopMatrixSection({
                               />
                             </div>
                             <Link
-                              href={`/dashboard/habits/${habit.slug}`}
+                              href={getHabitHref(habit.slug)}
                               className="block truncate text-[13px] font-semibold leading-tight text-ink-950 transition-colors hover:text-[#6D28D9] focus-visible:outline-none focus-visible:text-[#6D28D9]"
                             >
                               {habit.name}
@@ -1028,7 +1028,7 @@ export function HabitSummaryCards({
         return (
           <Link
             key={habit.id}
-            href={`/dashboard/habits/${habit.slug}`}
+            href={getHabitHref(habit.slug)}
             className={`group relative flex overflow-hidden rounded-2xl border border-white/75 p-4 shadow-[var(--shadow-card)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] ${cardGradient.className ?? ""}`}
             style={cardGradient.style}
           >
