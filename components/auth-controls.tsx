@@ -187,18 +187,18 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
 
   if (variant === "panel") {
     return (
-      <div className="flex flex-col items-center gap-3">
+      <div className="flex w-full flex-col items-center gap-3">
         {isLoading ? (
-          <p className="text-[14px] text-ink-700">{t("auth_checking_session")}</p>
+          <p className="text-[14px] text-(--pub-muted)">{t("auth_checking_session")}</p>
         ) : user ? (
           <>
-            <p className="text-[14px] text-ink-700">
+            <p className="text-[14px] text-(--pub-muted)">
               {t("auth_signed_in_as", { name: primary })}
             </p>
-            <div className="flex flex-col gap-2 sm:flex-row">
+            <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
               <Link
                 href="/dashboard"
-                className="pill-btn inline-flex min-h-11 items-center justify-center rounded-xl bg-linear-to-r from-[#6D28D9] to-[#C026D3] px-5 py-3 text-[15px] font-semibold text-white shadow-[0_8px_28px_rgba(109,40,217,0.45)]"
+                className="lp-btn lp-btn-p"
               >
                 {t("auth_open_dashboard")}
               </Link>
@@ -206,7 +206,7 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
                 type="button"
                 onClick={() => void handleSignOut()}
                 disabled={isPending}
-                className="pill-btn min-h-11 rounded-xl border border-black/[0.06] bg-white/88 px-5 py-3 text-[15px] font-semibold text-ink-950 shadow-[var(--shadow-card)] disabled:cursor-not-allowed disabled:opacity-60"
+                className="lp-btn lp-btn-o disabled:cursor-not-allowed disabled:opacity-60"
               >
                 {isPending ? t("auth_signing_out") : t("auth_sign_out")}
               </button>
@@ -218,13 +218,13 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
               type="button"
               onClick={() => void handleSignIn()}
               disabled={isPending}
-              className="pill-btn inline-flex min-h-11 items-center justify-center rounded-xl bg-linear-to-r from-[#6D28D9] to-[#C026D3] px-5 py-3 text-[15px] font-semibold text-white shadow-[0_8px_28px_rgba(109,40,217,0.45)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="lp-btn lp-btn-p w-full disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPending ? t("auth_signing_in") : t("auth_continue_google")}
             </button>
             <Link
               href="/"
-              className="pill-btn inline-flex min-h-11 items-center justify-center rounded-xl border border-black/[0.06] bg-white/88 px-5 py-3 text-[15px] font-semibold text-ink-950 shadow-[var(--shadow-card)]"
+              className="lp-btn lp-btn-o w-full"
             >
               {t("auth_back_home")}
             </Link>
