@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, useEffect } from "react";
 import {
   formatMonthLabel,
@@ -40,6 +41,7 @@ const todayKey = toDateKey(today);
 
 export function HabitDetail({ slug }: { slug: string }) {
   const { t } = useTranslation();
+  const router = useRouter();
   const {
     getHabitBySlug,
     updateHabit,
@@ -116,11 +118,19 @@ export function HabitDetail({ slug }: { slug: string }) {
   const weekdayPerformance = getWeekdayPerformance(
     records,
     habit.id,
+    habit.createdAt,
+    todayKey,
     habit.timeSlots,
   );
   const slotBreakdown =
     habit.frequencyPerDay > 1
-      ? getSlotBreakdown(records, habit.id, habit.timeSlots)
+      ? getSlotBreakdown(
+          records,
+          habit.id,
+          habit.createdAt,
+          todayKey,
+          habit.timeSlots,
+        )
       : null;
   const todayCompleted = completedSlotsInDay(
     records,
@@ -505,9 +515,11 @@ export function HabitDetail({ slug }: { slug: string }) {
         title={t("archive_delete_permanently")}
         message={t("habit_delete_confirm", { name: habit.name })}
         onConfirm={() => {
-          deleteHabit(habit.id);
           setDeleteOpen(false);
-          window.location.href = "/dashboard";
+          // Client-side navigation keeps the app (and the in-flight Firestore
+          // delete) alive; a full page load could drop the write.
+          router.push("/dashboard");
+          void deleteHabit(habit.id);
         }}
         onCancel={() => setDeleteOpen(false)}
       />

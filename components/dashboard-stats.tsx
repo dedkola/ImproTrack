@@ -17,7 +17,7 @@ import {
 import { DatePicker } from "@/components/date-picker";
 import { HabitIcon } from "@/components/habit-icon";
 import { useTranslation } from "@/components/i18n-provider";
-import type { HabitDefinition } from "@/lib/habits";
+import { getHabitHref, type HabitDefinition } from "@/lib/habits";
 import { useHabits, useHabitRecords } from "@/lib/storage";
 import {
   accentClass,
@@ -520,7 +520,7 @@ export function DashboardStats() {
               </div>
 
               <Link
-                href={`/dashboard/habits/${summary.topHabit.habit.slug}`}
+                href={getHabitHref(summary.topHabit.habit.slug)}
                 className="pill-btn mt-4 inline-flex w-full items-center justify-center rounded-lg bg-white px-4 py-2 text-[14px] font-semibold text-ink-950 shadow-[var(--shadow-card)] sm:mt-5 sm:w-auto"
               >
                 {t("stats_open_habit_details")}
@@ -553,7 +553,7 @@ export function DashboardStats() {
             {summary.sortedHabits.map((snapshot, index) => (
               <Link
                 key={snapshot.habit.id}
-                href={`/dashboard/habits/${snapshot.habit.slug}`}
+                href={getHabitHref(snapshot.habit.slug)}
                 className="group flex items-center gap-3 rounded-[22px] border border-black/[0.06] bg-white px-3.5 py-3 shadow-[var(--shadow-card)] transition-all hover:-translate-y-0.5 hover:shadow-[var(--shadow-card-hover)] sm:px-4"
               >
                 <div className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6D28D9] text-[12px] font-semibold text-white sm:h-9 sm:w-9">

@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { getHabitHref, safeDecodeURIComponent } from "@/lib/habits";
 
 export default async function LegacyHabitDetailPage({
   params,
@@ -7,5 +8,5 @@ export default async function LegacyHabitDetailPage({
 }) {
   const { slug } = await params;
 
-  redirect(`/dashboard/habits/${slug}`);
+  redirect(getHabitHref(safeDecodeURIComponent(slug)));
 }

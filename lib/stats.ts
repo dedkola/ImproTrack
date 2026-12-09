@@ -1,6 +1,6 @@
 import { addDays, DateRange, eachDay, parseDateKey, toDateKey } from "@/lib/date";
 import { normalizeSlotKey } from "@/lib/habits";
-import { HabitRecords } from "@/lib/storage";
+import type { HabitRecords } from "@/lib/storage-types";
 
 export function isSlotCompleted(
   daySlots: Record<string, boolean> | undefined,
@@ -195,9 +195,38 @@ export function getMonthBuckets(
     .slice(-6);
 }
 
+/**
+ * Every calendar day from when the habit started tracking up to today: the
+ * earlier of its creation date and its first record. Rates use these days as
+ * the denominator, so days the user never touched count as missed.
+ */
+function getTrackedDays(
+  records: HabitRecords,
+  habitId: string,
+  createdAt: string,
+  todayKey: string,
+): string[] {
+  const recordKeys = Object.keys(records[habitId] ?? {}).sort();
+  const createdDate = new Date(createdAt);
+  const createdKey = Number.isNaN(createdDate.getTime())
+    ? undefined
+    : toDateKey(createdDate);
+  const candidates = [recordKeys[0], createdKey].filter(
+    (key): key is string => key !== undefined,
+  );
+  if (candidates.length === 0) return [];
+
+  const from = candidates.sort()[0];
+  if (from > todayKey) return [];
+
+  return eachDay({ from, to: todayKey });
+}
+
 export function getWeekdayPerformance(
   records: HabitRecords,
   habitId: string,
+  createdAt: string,
+  todayKey: string,
   timeSlots: string[] = ["default"],
 ) {
   const labels = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -207,7 +236,7 @@ export function getWeekdayPerformance(
     total: 0,
   }));
 
-  Object.keys(records[habitId] ?? {}).forEach((dateKey) => {
+  getTrackedDays(records, habitId, createdAt, todayKey).forEach((dateKey) => {
     const index = parseDateKey(dateKey).getDay();
     totals[index].total += 1;
     if (isDayFullyCompleted(records, habitId, dateKey, timeSlots)) {
@@ -228,17 +257,18 @@ export function getWeekdayPerformance(
 export function getSlotBreakdown(
   records: HabitRecords,
   habitId: string,
+  createdAt: string,
+  todayKey: string,
   timeSlots: string[],
 ) {
-  const days = Object.keys(records[habitId] ?? {});
+  const days = getTrackedDays(records, habitId, createdAt, todayKey);
   if (days.length === 0)
     return timeSlots.map((slot) => ({ slot, rate: 0, completed: 0, total: 0 }));
 
   return timeSlots.map((slot) => {
-    let completed = 0;
-    days.forEach((dateKey) => {
-      if (records[habitId]?.[dateKey]?.[slot]) completed++;
-    });
+    const completed = days.filter((dateKey) =>
+      isSlotCompleted(records[habitId]?.[dateKey], slot),
+    ).length;
     return {
       slot,
       completed,

@@ -4,9 +4,11 @@ import type { HabitDefinition } from "@/lib/habits";
 import { getFirebaseFirestore } from "@/lib/firebase/firestore";
 import {
   collection,
+  deleteDoc,
   deleteField,
   doc,
   documentId,
+  FieldPath,
   getDocs,
   onSnapshot,
   query,
@@ -208,32 +210,97 @@ export async function saveUserHabitOrder(
   await batch.commit();
 }
 
-export async function deleteUserHabit(
+// Stay well under Firestore's per-request limits when cleaning up records.
+const RECORD_CLEANUP_BATCH_SIZE = 400;
+
+/**
+ * Finds every record document that has an entry for `habitId`. Uses a
+ * field query so only the relevant days are read; falls back to scanning the
+ * collection if that query is rejected (for example, a missing index).
+ */
+async function findRecordRefsForHabit(userId: string, habitId: string) {
+  const entryPath = new FieldPath("entries", habitId);
+
+  try {
+    const snapshot = await getDocs(
+      query(recordsCollection(userId), where(entryPath, "!=", null)),
+    );
+    return snapshot.docs.map((recordDoc) => recordDoc.ref);
+  } catch (queryError) {
+    console.warn(
+      "[habit-store] Record query by habit failed; scanning all records instead.",
+      queryError,
+    );
+    const snapshot = await getDocs(recordsCollection(userId));
+    return snapshot.docs
+      .filter((recordDoc) => {
+        const entries = (recordDoc.data() as RecordsDocument).entries;
+        return entries !== undefined && habitId in entries;
+      })
+      .map((recordDoc) => recordDoc.ref);
+  }
+}
+
+/**
+ * Removes the habit's entries from all record documents, then the habit
+ * itself. The habit document is deleted last, so a failure part-way leaves
+ * the habit in place and the delete can simply be retried.
+ */
+export async function deleteUserHabit(userId: string, habitId: string) {
+  const firestore = getFirebaseFirestore();
+  const recordRefs = await findRecordRefsForHabit(userId, habitId);
+
+  for (
+    let start = 0;
+    start < recordRefs.length;
+    start += RECORD_CLEANUP_BATCH_SIZE
+  ) {
+    const batch = writeBatch(firestore);
+    recordRefs
+      .slice(start, start + RECORD_CLEANUP_BATCH_SIZE)
+      .forEach((recordRef) => {
+        batch.update(
+          recordRef,
+          new FieldPath("entries", habitId),
+          deleteField(),
+          "_updatedAt",
+          serverTimestamp(),
+        );
+      });
+    await batch.commit();
+  }
+
+  await deleteDoc(doc(firestore, "users", userId, "habits", habitId));
+}
+
+/** Updates only the given fields, so concurrent edits to others are kept. */
+export async function updateUserHabitFields(
   userId: string,
   habitId: string,
-  knownDateKeys?: string[],
+  fields: Partial<Omit<HabitDefinition, "id" | "createdAt">>,
+) {
+  await updateDoc(
+    doc(getFirebaseFirestore(), "users", userId, "habits", habitId),
+    {
+      ...fields,
+      _updatedAt: serverTimestamp(),
+    },
+  );
+}
+
+export async function saveUserHabitSlugs(
+  userId: string,
+  slugs: { habitId: string; slug: string }[],
 ) {
   const firestore = getFirebaseFirestore();
   const batch = writeBatch(firestore);
 
-  batch.delete(doc(firestore, "users", userId, "habits", habitId));
-
-  if (knownDateKeys && knownDateKeys.length > 0) {
-    knownDateKeys.forEach((dateKey) => {
-      batch.update(doc(firestore, "users", userId, "records", dateKey), {
-        [`entries.${habitId}`]: deleteField(),
-        _updatedAt: serverTimestamp(),
-      });
+  slugs.forEach(({ habitId, slug }) => {
+    batch.update(doc(firestore, "users", userId, "habits", habitId), {
+      slug,
+      _updatedAt: serverTimestamp(),
     });
-  } else {
-    const recordDocs = await getDocs(recordsCollection(userId));
-    recordDocs.docs.forEach((recordDoc) => {
-      batch.update(recordDoc.ref, {
-        [`entries.${habitId}`]: deleteField(),
-        _updatedAt: serverTimestamp(),
-      });
-    });
-  }
+  });
 
   await batch.commit();
 }
@@ -255,21 +322,19 @@ export async function saveUserRecordSlots(
     dateKey,
   );
 
-  await setDoc(
-    recordRef,
-    {
-      _updatedAt: serverTimestamp(),
-    },
-    { merge: true },
-  );
-
   const serializedSlots =
     options?.useLegacyBoolean && Object.keys(slots).length <= 1
       ? Boolean(Object.values(slots)[0])
       : slots;
 
-  await updateDoc(recordRef, {
-    [`entries.${habitId}`]: serializedSlots,
-    _updatedAt: serverTimestamp(),
-  });
+  // One write: creates the day document if needed and replaces only this
+  // habit's entry (mergeFields replaces the whole value at that path).
+  await setDoc(
+    recordRef,
+    {
+      entries: { [habitId]: serializedSlots },
+      _updatedAt: serverTimestamp(),
+    },
+    { mergeFields: [new FieldPath("entries", habitId), "_updatedAt"] },
+  );
 }
