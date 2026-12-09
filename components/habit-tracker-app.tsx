@@ -75,7 +75,7 @@ export function HabitTrackerApp() {
     reorderHabits: persistHabitOrder,
   } = useHabits();
   const { records, toggleHabitDay, loadMonth, loadFullHistory } =
-    useHabitRecords(activeHabits);
+    useHabitRecords();
   const [mobileWeekOffset, setMobileWeekOffset] = useState(0);
   const [desktopMonthOffset, setDesktopMonthOffset] = useState(0);
 

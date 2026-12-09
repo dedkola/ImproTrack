@@ -48,9 +48,8 @@ export function HabitDetail({ slug }: { slug: string }) {
     deleteHabit,
     archiveHabit,
     restoreHabit,
-    habits: allHabits,
   } = useHabits();
-  const { records, loadFullHistory, fullHistoryState } = useHabitRecords(allHabits);
+  const { records, loadFullHistory, fullHistoryState } = useHabitRecords();
   const habit = getHabitBySlug(slug);
 
   useEffect(() => {

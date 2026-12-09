@@ -90,8 +90,8 @@ function getAverage(values: number[]) {
 
 export function DashboardStats() {
   const { t } = useTranslation();
-  const { habits, activeHabits, archivedHabits } = useHabits();
-  const { records, loadFullHistory, fullHistoryState } = useHabitRecords(habits);
+  const { activeHabits, archivedHabits } = useHabits();
+  const { records, loadFullHistory, fullHistoryState } = useHabitRecords();
   const [selectedPreset, setSelectedPreset] = useState<StatsPreset>("month");
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const [customFrom, setCustomFrom] = useState(getRollingRange(30, today).from);
