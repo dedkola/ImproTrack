@@ -5,6 +5,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 import {
@@ -79,25 +80,28 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Merge the locale's catalog once per locale change, not on every t() call.
+  const translations = useMemo(() => getTranslations(locale), [locale]);
+
   const t = useCallback(
     (key: keyof Translations, params?: Record<string, string>): string => {
-      const translations = getTranslations(locale);
       let text: string = translations[key] ?? (key as string);
       if (params) {
         for (const [k, v] of Object.entries(params)) {
-          text = text.replace(`{${k}}`, v);
+          text = text.replaceAll(`{${k}}`, v);
         }
       }
       return text;
     },
-    [locale],
+    [translations],
   );
 
-  return (
-    <I18nContext.Provider value={{ locale, setLocale, t }}>
-      {children}
-    </I18nContext.Provider>
+  const value = useMemo(
+    () => ({ locale, setLocale, t }),
+    [locale, setLocale, t],
   );
+
+  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }
 
 export function useTranslation(): I18nContextValue {

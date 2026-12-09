@@ -52,10 +52,10 @@ import {
   getPendingPatchKey,
   mergePendingRecordPatches,
   mergeRecordLayers,
-  resolveSlotValue,
   upsertDaySlots,
   parsePendingPatchKey,
 } from "@/lib/storage-records";
+import { isSlotCompleted } from "@/lib/stats";
 import type {
   HabitMutationInput,
   HabitRecords,
@@ -707,7 +707,7 @@ export function HabitStorageProvider({
         (currentHabit?.timeSlots.length ?? 0) <= 1;
       const daySlots = mergedRecords[habitId]?.[dateKey] ?? {};
       const previousSlots = { ...daySlots };
-      const nextValue = !resolveSlotValue(daySlots, slotName, {
+      const nextValue = !isSlotCompleted(daySlots, slotName, {
         fallbackToAny: allowSingleSlotFallback,
       });
       const nextSlots = allowSingleSlotFallback
@@ -857,7 +857,7 @@ export function useHabits() {
   };
 }
 
-export function useHabitRecords(_habits: HabitDefinition[]) {
+export function useHabitRecords() {
   const {
     records,
     toggleHabitDay,

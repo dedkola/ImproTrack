@@ -4,12 +4,14 @@ out
 dist
 .turbo
 next-env.d.ts
+*.tsbuildinfo
 
 # Dependencies
 node_modules
 pnpm-store
 
 # Environment & secrets
+.env
 .env.*
 !.env.example
 .pnpm-store

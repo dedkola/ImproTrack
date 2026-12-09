@@ -1,4 +1,4 @@
-import type { HabitTone } from "@/lib/habits";
+import { WHITE_SURFACE, type HabitTone } from "@/lib/habits";
 
 // ---- Color math helpers ----------------------------------------------------
 
@@ -96,19 +96,7 @@ export function isValidHex(hex: string): boolean {
   return HEX_RE.test(hex);
 }
 
-/** Clamp a hex color to S>20%, L 25-75% so it's visible on white UI */
-export function clampHex(hex: string): string {
-  const { r, g, b } = hexToRgb(hex);
-  const { h, s, l } = rgbToHsl(r, g, b);
-  const cs = Math.max(0.2, s);
-  const cl = Math.max(0.25, Math.min(0.75, l));
-  if (cs === s && cl === l) return hex;
-  return hslToHex(h, cs, cl);
-}
-
 // ---- Build full HabitTone from hex -----------------------------------------
-
-const WHITE_SURFACE = "from-white via-white to-white";
 
 const PRESET_CARD_GRADIENTS: Record<string, string> = {
   "bg-sky-500": "from-sky-200/85 via-cyan-100/85 to-white",

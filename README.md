@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <a href="#stack"><img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16.3.6-black?logo=nextdotjs" /></a>
-  <a href="#stack"><img alt="React 19" src="https://img.shields.io/badge/React-19.3.0-61dafb?logo=react&logoColor=111827" /></a>
+  <a href="#stack"><img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs" /></a>
+  <a href="#stack"><img alt="React 19" src="https://img.shields.io/badge/React-19-61dafb?logo=react&logoColor=111827" /></a>
   <a href="#stack"><img alt="TypeScript 6 strict mode" src="https://img.shields.io/badge/TypeScript-6_strict-3178c6?logo=typescript&logoColor=white" /></a>
   <a href="#stack"><img alt="Tailwind CSS 4" src="https://img.shields.io/badge/Tailwind_CSS-4.3-38bdf8?logo=tailwindcss&logoColor=white" /></a>
   <a href="#license"><img alt="License file pending" src="https://img.shields.io/badge/license-file_pending-lightgrey" /></a>
@@ -53,8 +53,8 @@ ImproTrack turns daily routines into a simple visual system: tap a cell, keep th
 
 | Layer | Technology |
 | --- | --- |
-| App framework | Next.js 16.3.6 App Router |
-| UI runtime | React 19.3.0 |
+| App framework | Next.js 16 App Router |
+| UI runtime | React 19 |
 | Language | TypeScript 6 strict mode |
 | Styling | Tailwind CSS v4 |
 | Auth and data | Firebase Auth, Firestore, Firebase Storage helpers |

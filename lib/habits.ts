@@ -37,8 +37,6 @@ export const HABIT_ICON_NAMES = [
   "Waves",
 ] as const;
 
-export type HabitIconName = (typeof HABIT_ICON_NAMES)[number];
-
 export type HabitDefinition = {
   id: string;
   slug: string;
@@ -101,7 +99,7 @@ export function normalizeTimeSlots(
   });
 }
 
-const WHITE_SURFACE = "from-white via-white to-white";
+export const WHITE_SURFACE = "from-white via-white to-white";
 
 export const TONE_PRESETS: { label: string; tone: HabitTone }[] = [
   {
@@ -183,62 +181,6 @@ export const TONE_PRESETS: { label: string; tone: HabitTone }[] = [
       softFill: "bg-slate-100 text-slate-800",
       badge: "ring-slate-200",
     },
-  },
-];
-
-export const DEFAULT_HABITS: HabitDefinition[] = [
-  {
-    id: "steps",
-    slug: "ten-thousand-steps",
-    name: "10,000 steps",
-    description: "Daily movement target with an easy visual pulse.",
-    icon: "Footprints",
-    unitLabel: "days hit",
-    frequencyPerDay: 1,
-    timeSlots: ["default"],
-    archived: false,
-    createdAt: "2025-01-01T00:00:00.000Z",
-    tone: TONE_PRESETS[0].tone,
-  },
-  {
-    id: "exercise",
-    slug: "exercise",
-    name: "Exercise",
-    description: "A short workout, walk, or stretching session.",
-    icon: "Dumbbell",
-    unitLabel: "sessions",
-    frequencyPerDay: 1,
-    timeSlots: ["default"],
-    archived: false,
-    createdAt: "2025-01-01T00:00:00.000Z",
-    tone: TONE_PRESETS[1].tone,
-  },
-  {
-    id: "english",
-    slug: "studying-english",
-    name: "Studying English",
-    description:
-      "Focused language practice with lessons, reading, or speaking.",
-    icon: "BookOpen",
-    unitLabel: "study days",
-    frequencyPerDay: 1,
-    timeSlots: ["default"],
-    archived: false,
-    createdAt: "2025-01-01T00:00:00.000Z",
-    tone: TONE_PRESETS[2].tone,
-  },
-  {
-    id: "reading",
-    slug: "reading",
-    name: "Reading",
-    description: "Quiet reading time for focus and recovery.",
-    icon: "BookMarked",
-    unitLabel: "reading days",
-    frequencyPerDay: 1,
-    timeSlots: ["default"],
-    archived: false,
-    createdAt: "2025-01-01T00:00:00.000Z",
-    tone: TONE_PRESETS[3].tone,
   },
 ];
 
