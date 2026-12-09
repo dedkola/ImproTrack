@@ -238,77 +238,54 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
   }
 
   return (
-    <div className="flex flex-col items-end gap-1.5 sm:items-stretch">
-      <div className="flex items-center gap-2">
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex items-center gap-1">
         {isLoading ? (
-          <span className="hidden rounded-lg border border-black/[0.06] bg-white/70 px-3 py-2 text-[13px] font-semibold text-ink-600 shadow-[var(--shadow-card)] sm:inline-flex">
+          <span className="hidden px-3 text-[13px] font-medium text-(--pub-subtle) sm:inline">
             {t("auth_checking_session")}
           </span>
         ) : user ? (
           <>
-            <div className="hidden items-center gap-3 rounded-lg border border-black/[0.06] bg-white/75 px-3 py-2 shadow-[var(--shadow-card)] sm:flex">
+            <Link
+              href="/dashboard"
+              title={secondary ? `${primary} · ${secondary}` : primary}
+              className="inline-flex min-h-11 items-center gap-2 rounded-full ps-1 pe-3 text-[13px] font-semibold text-(--pub-ink) transition-colors hover:bg-(--pub-chip)"
+            >
               {encodedPhotoUrl ? (
                 <img
                   src={encodedPhotoUrl}
                   alt={t("auth_profile_photo")}
-                  className="h-8 w-8 rounded-lg object-cover border border-black/[0.08]"
+                  className="h-8 w-8 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-linear-to-br from-[#6D28D9] to-[#C026D3] text-[12px] font-semibold text-white">
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#6D28D9] text-[12px] font-semibold text-white">
                   {initial}
                 </span>
               )}
-              <div className="max-w-[180px] leading-tight">
-                <p className="truncate text-[12px] font-semibold text-ink-950">
-                  {primary}
-                </p>
-                <p className="truncate text-[11px] text-ink-600">{secondary}</p>
-              </div>
-            </div>
+              <span className="max-w-[9rem] truncate">{primary}</span>
+            </Link>
             <button
               type="button"
               onClick={() => void handleSignOut()}
               disabled={isPending}
-              className="pill-btn hidden rounded-lg px-3 py-2 text-[13px] font-semibold text-ink-950 sm:inline-flex disabled:cursor-not-allowed disabled:opacity-60"
+              className="pub-btn pub-btn-ghost pub-btn-sm disabled:cursor-not-allowed disabled:opacity-60"
             >
               {isPending ? t("auth_signing_out") : t("auth_sign_out")}
             </button>
-            <Link
-              href="/dashboard"
-              className="pill-btn inline-flex items-center rounded-lg border border-black/[0.06] bg-white/78 px-4 py-2 text-[13px] font-semibold text-ink-950 shadow-[var(--shadow-card)] backdrop-blur-sm hover:bg-white hover:shadow-[var(--shadow-card-hover)] sm:hidden"
-            >
-              {t("auth_dashboard")}
-            </Link>
           </>
         ) : (
-          <>
-            <button
-              type="button"
-              onClick={() => void handleSignIn()}
-              disabled={isPending}
-              className="pill-btn inline-flex rounded-lg border border-black/[0.06] bg-white/70 px-3 py-2 text-[13px] font-semibold text-ink-950 shadow-[var(--shadow-card)] disabled:cursor-not-allowed disabled:opacity-60 sm:hidden"
-            >
-              {isPending ? t("auth_signing_in") : t("auth_sign_in_short")}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleSignIn()}
-              disabled={isPending}
-              className="pill-btn hidden rounded-lg border border-black/[0.06] bg-white/70 px-3 py-2 text-[13px] font-semibold text-ink-950 shadow-[var(--shadow-card)] sm:inline-flex disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isPending ? t("auth_signing_in") : t("auth_sign_in_google")}
-            </button>
-          </>
+          <button
+            type="button"
+            onClick={() => void handleSignIn()}
+            disabled={isPending}
+            className="pub-btn pub-btn-ghost pub-btn-sm disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {isPending ? t("auth_signing_in") : t("auth_sign_in_short")}
+          </button>
         )}
-        <Link
-          href="/dashboard"
-          className="pill-btn hidden items-center rounded-lg border border-black/[0.06] bg-white/78 px-4 py-2 text-[13px] font-semibold text-ink-950 shadow-[var(--shadow-card)] backdrop-blur-sm hover:bg-white hover:shadow-[var(--shadow-card-hover)] sm:inline-flex"
-        >
-          {t("auth_dashboard")}
-        </Link>
       </div>
       {error ? (
-        <p className="max-w-[12rem] text-right text-[12px] leading-5 text-red-700 sm:max-w-none">
+        <p role="alert" className="max-w-[14rem] text-end text-[12px] leading-5 text-red-700">
           {error}
         </p>
       ) : null}

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import packageJson from "./package.json";
 
 const allowedDevOrigins = Array.from(
   new Set(
@@ -22,6 +23,8 @@ const serviceWorkerVersion = (
 const nextConfig: NextConfig = {
   allowedDevOrigins,
   env: {
+    // Shown in the public footer; read at build time so it never drifts from package.json.
+    NEXT_PUBLIC_APP_VERSION: packageJson.version,
     NEXT_PUBLIC_SW_VERSION: serviceWorkerVersion,
   },
   images: {
