@@ -79,6 +79,27 @@ export function clampDateKey(value: string, min: string, max: string) {
   return value;
 }
 
+const dateFormatterCache = new Map<string, Intl.DateTimeFormat>();
+
+/**
+ * Returns a shared Intl.DateTimeFormat. Constructing one is expensive, and
+ * the habit matrix formats a date for every cell on every render.
+ */
+export function getDateFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions,
+): Intl.DateTimeFormat {
+  const cacheKey = `${locale}|${JSON.stringify(options)}`;
+  let formatter = dateFormatterCache.get(cacheKey);
+
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, options);
+    dateFormatterCache.set(cacheKey, formatter);
+  }
+
+  return formatter;
+}
+
 /**
  * Resolves the locale used for date formatting.
  * Prefers an explicit locale, then the document language on the client
@@ -93,7 +114,7 @@ function resolveDateLocale(locale?: string) {
 }
 
 export function formatLongDate(value: string, locale?: string) {
-  return new Intl.DateTimeFormat(resolveDateLocale(locale), {
+  return getDateFormatter(resolveDateLocale(locale), {
     month: "long",
     day: "numeric",
     year: "numeric",
@@ -108,13 +129,13 @@ export function formatMonthLabel(range: DateRange, locale?: string) {
     start.getMonth() === end.getMonth();
 
   if (sameMonth) {
-    return new Intl.DateTimeFormat(resolveDateLocale(locale), {
+    return getDateFormatter(resolveDateLocale(locale), {
       month: "long",
       year: "numeric",
     }).format(start);
   }
 
-  const formatter = new Intl.DateTimeFormat(resolveDateLocale(locale), {
+  const formatter = getDateFormatter(resolveDateLocale(locale), {
     month: "short",
     day: "numeric",
   });

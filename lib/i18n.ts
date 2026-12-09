@@ -515,15 +515,44 @@ export type ExtraTranslations = {
 
 export type Translations = BaseTranslations & ExtraTranslations;
 
-import { EXTRA_TRANSLATIONS, TRANSLATIONS } from "@/lib/i18n-catalog";
+import * as enCatalog from "@/lib/locales/en";
 
-export function getTranslations(locale: Locale): Translations {
-  return {
-    ...TRANSLATIONS.en,
-    ...EXTRA_TRANSLATIONS.en,
-    ...(TRANSLATIONS[locale] ?? TRANSLATIONS.en),
-    ...(EXTRA_TRANSLATIONS[locale] ?? EXTRA_TRANSLATIONS.en),
-  };
+type LocaleCatalog = { base: BaseTranslations; extra: ExtraTranslations };
+
+/** English is bundled: it is the default locale and the fallback for missing keys. */
+export const EN_TRANSLATIONS: Translations = {
+  ...enCatalog.base,
+  ...enCatalog.extra,
+};
+
+// Every other locale is a separate chunk, downloaded only when selected.
+const LOCALE_LOADERS: Record<
+  Exclude<Locale, "en">,
+  () => Promise<LocaleCatalog>
+> = {
+  es: () => import("@/lib/locales/es"),
+  pt: () => import("@/lib/locales/pt"),
+  fr: () => import("@/lib/locales/fr"),
+  de: () => import("@/lib/locales/de"),
+  it: () => import("@/lib/locales/it"),
+  nl: () => import("@/lib/locales/nl"),
+  pl: () => import("@/lib/locales/pl"),
+  uk: () => import("@/lib/locales/uk"),
+  ru: () => import("@/lib/locales/ru"),
+  tr: () => import("@/lib/locales/tr"),
+  ar: () => import("@/lib/locales/ar"),
+  hi: () => import("@/lib/locales/hi"),
+  "zh-CN": () => import("@/lib/locales/zh-CN"),
+  "zh-TW": () => import("@/lib/locales/zh-TW"),
+  ja: () => import("@/lib/locales/ja"),
+  ko: () => import("@/lib/locales/ko"),
+};
+
+export async function loadTranslations(locale: Locale): Promise<Translations> {
+  if (locale === "en") return EN_TRANSLATIONS;
+
+  const catalog = await LOCALE_LOADERS[locale]();
+  return { ...EN_TRANSLATIONS, ...catalog.base, ...catalog.extra };
 }
 
 export function getLanguageMeta(locale: Locale): LanguageMeta {

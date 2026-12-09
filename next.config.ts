@@ -13,11 +13,19 @@ const allowedDevOrigins = Array.from(
   ),
 );
 
+// Versions the service worker's caches per deploy (see public/sw.js).
+const serviceWorkerVersion = (
+  process.env.VERCEL_GIT_COMMIT_SHA ??
+  process.env.GITHUB_SHA ??
+  Date.now().toString(36)
+).slice(0, 12);
+
 const nextConfig: NextConfig = {
   allowedDevOrigins,
   env: {
     // Shown in the public footer; read at build time so it never drifts from package.json.
     NEXT_PUBLIC_APP_VERSION: packageJson.version,
+    NEXT_PUBLIC_SW_VERSION: serviceWorkerVersion,
   },
   images: {
     formats: ["image/avif", "image/webp"],

@@ -1,36 +1,8 @@
-import { normalizeSlotKey } from "@/lib/habits";
 import type {
   HabitRecords,
   PendingRecordPatches,
   SlotRecords,
 } from "@/lib/storage-types";
-
-export function resolveSlotValue(
-  daySlots: SlotRecords | undefined,
-  slotName: string,
-  options?: { fallbackToAny?: boolean },
-) {
-  if (!daySlots) return false;
-
-  if (typeof daySlots[slotName] === "boolean") {
-    return daySlots[slotName];
-  }
-
-  const normalizedTarget = normalizeSlotKey(slotName);
-  const normalizedEntry = Object.entries(daySlots).find(
-    ([key]) => normalizeSlotKey(key) === normalizedTarget,
-  );
-
-  if (normalizedEntry) {
-    return Boolean(normalizedEntry[1]);
-  }
-
-  if (options?.fallbackToAny) {
-    return Object.values(daySlots).some(Boolean);
-  }
-
-  return false;
-}
 
 export function getPendingPatchKey(habitId: string, dateKey: string) {
   return `${habitId}::${dateKey}`;

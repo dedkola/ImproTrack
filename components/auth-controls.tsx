@@ -1,12 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Settings } from "lucide-react";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
-import { signInWithGoogle, signOutFromFirebase } from "@/lib/firebase/auth";
 import { useTranslation } from "@/components/i18n-provider";
 import { getSafeImageUrl } from "@/lib/safe-image-url";
+
+type FirebaseAuthModule = typeof import("@/lib/firebase/auth");
+
+function importFirebaseAuth(): Promise<FirebaseAuthModule> {
+  return import("@/lib/firebase/auth");
+}
 
 type AuthControlsProps = {
   variant?: "landing" | "sidebar" | "panel";
@@ -50,6 +55,19 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
   const { t } = useTranslation();
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  // Firebase Auth is not in the initial bundle. Preload it so the sign-in
+  // popup opens directly from the click (popup blockers require that).
+  const authModuleRef = useRef<FirebaseAuthModule | null>(null);
+
+  useEffect(() => {
+    importFirebaseAuth()
+      .then((authModule) => {
+        authModuleRef.current = authModule;
+      })
+      .catch(() => {
+        // Retried on click.
+      });
+  }, []);
   const photoUrl = getSafeImageUrl(user?.photoURL);
   const encodedPhotoUrl = encodeUriSafely(photoUrl);
 
@@ -64,7 +82,8 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
     setIsPending(true);
 
     try {
-      await signInWithGoogle();
+      const authModule = authModuleRef.current ?? (await importFirebaseAuth());
+      await authModule.signInWithGoogle();
     } catch (nextError) {
       setError(getErrorMessage(nextError, "Google sign-in failed."));
     } finally {
@@ -77,7 +96,8 @@ export function AuthControls({ variant = "landing" }: AuthControlsProps) {
     setIsPending(true);
 
     try {
-      await signOutFromFirebase();
+      const authModule = authModuleRef.current ?? (await importFirebaseAuth());
+      await authModule.signOutFromFirebase();
     } catch (nextError) {
       setError(getErrorMessage(nextError, "Sign-out failed."));
     } finally {

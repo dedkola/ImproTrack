@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { SitemapPage } from "@/components/sitemap-page";
+import { CRAWLER_BLOCKED_PATHS, PUBLIC_SITE_ROUTES } from "@/lib/public-routes";
 
 export const metadata: Metadata = {
   title: "Sitemap",
@@ -8,5 +9,14 @@ export const metadata: Metadata = {
 };
 
 export default function SitemapRoutePage() {
-  return <SitemapPage />;
+  return (
+    <SitemapPage
+      routes={PUBLIC_SITE_ROUTES.map(({ href, title, description }) => ({
+        href,
+        title,
+        description,
+      }))}
+      crawlerBlockedPaths={CRAWLER_BLOCKED_PATHS}
+    />
+  );
 }

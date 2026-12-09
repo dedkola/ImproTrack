@@ -119,10 +119,13 @@ export function PwaController({ children }: PwaControllerProps) {
 
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) {
       navigator.serviceWorker
-        .register("/sw.js", {
-          scope: "/",
-          updateViaCache: "none",
-        })
+        .register(
+          `/sw.js?v=${encodeURIComponent(process.env.NEXT_PUBLIC_SW_VERSION ?? "dev")}`,
+          {
+            scope: "/",
+            updateViaCache: "none",
+          },
+        )
         .catch(() => {
           return undefined;
         });

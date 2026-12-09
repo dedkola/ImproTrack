@@ -8,7 +8,12 @@ import {
   GripVertical,
   Plus,
 } from "lucide-react";
-import { formatLongDate, type DateRange, parseDateKey } from "@/lib/date";
+import {
+  formatLongDate,
+  getDateFormatter,
+  type DateRange,
+  parseDateKey,
+} from "@/lib/date";
 import { getHabitHref, type HabitDefinition } from "@/lib/habits";
 import type { Translations } from "@/lib/i18n";
 import {
@@ -354,7 +359,7 @@ export function MobileMatrixSection({
       <div className="mobile-matrix-date-row mt-4 grid grid-cols-7 gap-1.5 px-0.5 py-1.5 text-center">
         {mobileDays.map((dateKey) => {
           const isToday = dateKey === todayKey;
-          const weekday = new Intl.DateTimeFormat("en", {
+          const weekday = getDateFormatter("en", {
             weekday: "narrow",
           }).format(parseDateKey(dateKey));
 
@@ -722,7 +727,7 @@ export function DesktopMatrixSection({
             {desktopDays.map((dateKey, index) => {
               const isFuture = dateKey > todayKey;
               const isToday = dateKey === todayKey;
-              const weekday = new Intl.DateTimeFormat("en", {
+              const weekday = getDateFormatter("en", {
                 weekday: "narrow",
               }).format(parseDateKey(dateKey));
 

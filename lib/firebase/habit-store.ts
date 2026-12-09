@@ -34,31 +34,6 @@ function recordsCollection(userId: string) {
   return collection(getFirebaseFirestore(), "users", userId, "records");
 }
 
-function getHabitSortOrder(habit: HabitDefinition) {
-  return Number.isFinite(habit.sortOrder) ? (habit.sortOrder as number) : null;
-}
-
-function compareHabits(left: HabitDefinition, right: HabitDefinition) {
-  const leftSortOrder = getHabitSortOrder(left);
-  const rightSortOrder = getHabitSortOrder(right);
-
-  if (leftSortOrder !== null && rightSortOrder !== null) {
-    if (leftSortOrder !== rightSortOrder) {
-      return leftSortOrder - rightSortOrder;
-    }
-  } else if (leftSortOrder !== null) {
-    return -1;
-  } else if (rightSortOrder !== null) {
-    return 1;
-  }
-
-  if (left.createdAt !== right.createdAt) {
-    return left.createdAt.localeCompare(right.createdAt);
-  }
-
-  return left.id.localeCompare(right.id);
-}
-
 function normalizeRecordSlots(value: unknown): SlotRecordsMap | null {
   if (typeof value === "boolean") {
     return { default: value };
@@ -97,8 +72,7 @@ export function listenToUserHabits(
             ...data,
             id: data.id ?? entry.id,
           } as HabitDefinition;
-        })
-        .sort(compareHabits);
+        });
 
       onChange(habits);
     },
@@ -130,18 +104,6 @@ function parseRecordDocs(
   });
 
   return nextRecords;
-}
-
-export function listenToUserRecords(
-  userId: string,
-  onChange: (records: ParsedRecords) => void,
-  onError?: (error: FirestoreError) => void,
-): Unsubscribe {
-  return onSnapshot(
-    recordsCollection(userId),
-    (snapshot) => onChange(parseRecordDocs(snapshot.docs)),
-    onError,
-  );
 }
 
 export function listenToUserRecordsInRange(

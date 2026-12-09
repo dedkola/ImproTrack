@@ -62,16 +62,23 @@ export function DatePicker({
     setViewMonth(d.getMonth());
   }, [value]);
 
-  // Close on outside click
+  // Close on outside click or Escape
   useEffect(() => {
     if (!open) return;
-    const handler = (e: MouseEvent) => {
+    const handleMouseDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    document.addEventListener("mousedown", handler);
-    return () => document.removeEventListener("mousedown", handler);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", handleMouseDown);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleMouseDown);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, [open]);
 
   const grid = getMonthGrid(viewYear, viewMonth);
@@ -134,6 +141,8 @@ export function DatePicker({
             <button
               type="button"
               onClick={() => navigateMonth(-1)}
+              aria-label={t("tracker_previous_month")}
+              title={t("tracker_previous_month")}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-700 transition hover:bg-ink-950/[0.06]"
             >
               <ChevronLeft className="h-3.5 w-3.5" strokeWidth={2} />
@@ -144,6 +153,8 @@ export function DatePicker({
             <button
               type="button"
               onClick={() => navigateMonth(1)}
+              aria-label={t("tracker_next_month")}
+              title={t("tracker_next_month")}
               className="flex h-7 w-7 items-center justify-center rounded-lg text-ink-700 transition hover:bg-ink-950/[0.06]"
             >
               <ChevronRight className="h-3.5 w-3.5" strokeWidth={2} />
