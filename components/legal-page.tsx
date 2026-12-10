@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { PublicPageShell } from "@/components/public-page-shell";
 import { useTranslation } from "@/components/i18n-provider";
 
@@ -32,128 +33,88 @@ export function LegalPage({
   sections,
 }: LegalPageProps) {
   const { t } = useTranslation();
-  return (
-    <PublicPageShell
-      navLinks={[
-        { href: "/", label: t("nav_home") },
-        { href: "/privacy", label: t("footer_privacy") },
-        { href: "/terms", label: t("footer_terms") },
-        { href: "/dashboard", label: t("nav_dashboard") },
-      ]}
-      width="standard"
-    >
-      <div className="page-shell mx-auto max-w-5xl py-8 sm:py-10 lg:py-12">
-        <section className="public-hero-panel rounded-[32px] px-6 py-8 sm:px-8 sm:py-9">
-          <div className="grid gap-6 lg:grid-cols-[1fr_240px] lg:items-start">
-            <div className="max-w-3xl">
-              <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-ink-600">
-                {eyebrow}
-              </p>
+  const pathname = usePathname();
+  const legalLinks = [
+    { href: "/privacy", label: t("footer_privacy") },
+    { href: "/terms", label: t("footer_terms") },
+  ];
 
-              <h1 className="mt-3 font-display text-[38px] font-semibold tracking-tight text-ink-950 sm:text-[48px]">
+  return (
+    <PublicPageShell>
+      <section className="lp-hero" aria-labelledby="lp-legal-title">
+        <div className="lp-w">
+          <div className="lp-legal-top">
+            <div>
+              <div className="lp-num">{eyebrow}</div>
+              <h1 id="lp-legal-title" className="pub-display lp-h1 lp-h1-seo">
                 {title}
               </h1>
-
-              <p className="mt-4 text-[16px] leading-8 text-ink-700 sm:text-[17px]">
-                {intro}
-              </p>
+              <p className="lp-lead lp-legal-intro">{intro}</p>
             </div>
 
-            <aside className="rounded-[24px] border border-black/[0.06] bg-paper-50/80 px-4 py-4">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-600">
-                {t("legal_last_updated")}
-              </p>
-              <p className="mt-2 text-[14px] font-semibold text-ink-950">
-                {lastUpdated}
-              </p>
-              <p className="mt-4 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-600">
-                {t("legal_quick_links")}
-              </p>
-              <div className="mt-3 flex flex-wrap gap-2 text-[12px] font-semibold text-ink-950">
-                <Link
-                  href="/privacy"
-                  className="rounded-full border border-black/[0.06] bg-white px-3 py-1.5 transition-colors hover:bg-paper-50"
-                >
-                  {t("footer_privacy")}
-                </Link>
-                <Link
-                  href="/terms"
-                  className="rounded-full border border-black/[0.06] bg-white px-3 py-1.5 transition-colors hover:bg-paper-50"
-                >
-                  {t("footer_terms")}
-                </Link>
+            <aside className="lp-legal-meta">
+              <span>{t("legal_last_updated")}</span>
+              <b>{lastUpdated}</b>
+              <span>{t("legal_quick_links")}</span>
+              <div className="lp-legal-links">
+                {legalLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    aria-current={pathname === link.href ? "page" : undefined}
+                  >
+                    {link.label}
+                  </Link>
+                ))}
               </div>
             </aside>
           </div>
-        </section>
 
-        <section className="mt-4 grid gap-3 md:grid-cols-3">
-          {highlights.map((highlight) => (
-            <article
-              key={highlight.label}
-              className="rounded-[24px] border border-black/[0.06] bg-white px-5 py-5 shadow-[var(--shadow-card)]"
-            >
-              <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-ink-600">
-                {highlight.label}
-              </p>
-              <p className="mt-3 text-[16px] font-semibold leading-7 text-ink-950">
-                {highlight.value}
-              </p>
-            </article>
-          ))}
-        </section>
+          <div className="lp-more lp-legal-hl">
+            {highlights.map((highlight) => (
+              <div className="lp-mc" key={highlight.label}>
+                <span className="lp-legal-label">{highlight.label}</span>
+                <p className="lp-legal-value">{highlight.value}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
-        <section className="mt-4 space-y-3">
-          {sections.map((section, index) => (
-            <article
-              key={section.title}
-              className="rounded-[28px] border border-black/[0.06] bg-white px-6 py-6 shadow-[var(--shadow-card)] sm:px-7"
-            >
-              <div className="flex items-start gap-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-paper-50 text-[13px] font-semibold text-ink-600">
+      <section className="lp-sec">
+        <div className="lp-w">
+          <div className="lp-legal-body">
+            {sections.map((section, index) => (
+              <article className="lp-legal-sec" key={section.title}>
+                <span className="lp-step" aria-hidden="true">
                   {String(index + 1).padStart(2, "0")}
                 </span>
-
-                <div className="min-w-0">
-                  <h2 className="font-display text-[25px] font-semibold tracking-tight text-ink-950 sm:text-[28px]">
-                    {section.title}
-                  </h2>
-                  <div className="mt-4 space-y-3 text-[15px] leading-7 text-ink-700">
-                    {section.paragraphs.map((paragraph, paragraphIndex) => (
-                      <p key={`${section.title}-${paragraphIndex}`}>
-                        {paragraph}
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </article>
-          ))}
-        </section>
-
-        <section className="mt-4 rounded-[28px] border border-black/[0.06] bg-white px-5 py-5 shadow-[var(--shadow-card)] sm:px-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="max-w-2xl text-[14px] leading-7 text-ink-700">
-              {t("legal_contact")}
-            </p>
-
-            <div className="flex flex-wrap items-center gap-4 text-[14px] font-semibold text-ink-950">
-              <Link
-                href="/privacy"
-                className="transition-colors hover:text-ink-700"
-              >
-                {t("footer_privacy")}
-              </Link>
-              <Link
-                href="/terms"
-                className="transition-colors hover:text-ink-700"
-              >
-                {t("footer_terms")}
-              </Link>
-            </div>
+                <h2 className="pub-display lp-h2 lp-h2-row">{section.title}</h2>
+                {section.paragraphs.map((paragraph, paragraphIndex) => (
+                  <p key={paragraphIndex}>{paragraph}</p>
+                ))}
+              </article>
+            ))}
           </div>
-        </section>
-      </div>
+        </div>
+      </section>
+
+      <section className="lp-sec lp-tint lp-sec-tight lp-legal-foot">
+        <div className="lp-w">
+          <p>{t("legal_contact")}</p>
+          <div className="lp-legal-links">
+            {legalLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={pathname === link.href ? "page" : undefined}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
     </PublicPageShell>
   );
 }

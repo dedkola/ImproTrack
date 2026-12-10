@@ -39,6 +39,9 @@ export type SeoComparisonTable = {
   note: string;
 };
 
+/** The live mockup shown under the hero; "table" puts the comparison there. */
+export type SeoHeroMock = "grid" | "builder" | "streak" | "table";
+
 export type SeoPage = {
   slug: SeoPageSlug;
   path: string;
@@ -54,8 +57,7 @@ export type SeoPage = {
   eyebrow: string;
   heroTitle: string;
   heroDescription: string;
-  heroImage: string;
-  heroImageAlt: string;
+  heroMock: SeoHeroMock;
   primaryCta: SeoPageLink;
   secondaryCta: SeoPageLink;
   proofPoints: SeoPageFeature[];
@@ -66,7 +68,7 @@ export type SeoPage = {
   relatedSlugs: SeoPageSlug[];
 };
 
-export const SEO_PAGE_LAST_MODIFIED = "2026-04-25T00:00:00.000Z";
+export const SEO_PAGE_LAST_MODIFIED = "2026-12-09T00:00:00.000Z";
 
 export const SEO_PAGES: SeoPage[] = [
   {
@@ -93,9 +95,7 @@ export const SEO_PAGES: SeoPage[] = [
       "A habit tracker app for routines you can actually keep repeating.",
     heroDescription:
       "ImproTrack is built for people who want a calm place to record daily habits, understand consistency, and keep old routines available without turning habit tracking into another noisy task list.",
-    heroImage: "/brand/dashboard-shot.png",
-    heroImageAlt:
-      "ImproTrack dashboard showing daily habit rows, check-ins, and progress summaries",
+    heroMock: "grid",
     primaryCta: { href: "/dashboard", label: "Open dashboard" },
     secondaryCta: { href: "/features", label: "Explore features" },
     proofPoints: [
@@ -118,8 +118,8 @@ export const SEO_PAGES: SeoPage[] = [
         title: "ImproTrack exists because habit building needs less noise.",
         body: "Many productivity tools mix projects, reminders, notes, timers, and social pressure into the same screen. ImproTrack keeps the product narrow: choose the habits that matter, mark what happened, and review the signal when you need it.",
         bullets: [
-          "Create habits with names, descriptions, colors, and goals.",
-          "Use multi-slot routines for morning, afternoon, evening, or custom check-ins.",
+          "Create habits with a name, an icon, a color, and an optional description.",
+          "Split a habit into up to 10 check-ins a day and name each one: morning, evening, or whatever fits.",
           "Keep the dashboard focused on today without losing long-term context.",
         ],
       },
@@ -163,6 +163,11 @@ export const SEO_PAGES: SeoPage[] = [
         answer:
           "It is for people who want a focused habit tracker without turning daily follow-through into a complicated project management system.",
       },
+      {
+        question: "Is ImproTrack free?",
+        answer:
+          "Yes. Sign in with Google and start tracking. There is no paid plan and no trial to run out.",
+      },
     ],
     relatedSlugs: ["features", "compare", "habitTracker"],
   },
@@ -190,9 +195,7 @@ export const SEO_PAGES: SeoPage[] = [
       "Habit tracker features for daily routines, streaks, and progress review.",
     heroDescription:
       "ImproTrack gives each routine a clean place to live: a dashboard for check-ins, stats for reflection, and an archive for habits you want to pause without erasing.",
-    heroImage: "/brand/stats-shot.png",
-    heroImageAlt:
-      "ImproTrack statistics page showing completion trends and habit streak summaries",
+    heroMock: "grid",
     primaryCta: { href: "/dashboard", label: "Try the dashboard" },
     secondaryCta: { href: "/compare", label: "Compare trackers" },
     proofPoints: [
@@ -215,8 +218,8 @@ export const SEO_PAGES: SeoPage[] = [
         title: "A habit matrix built for quick scanning.",
         body: "The dashboard keeps active habits, recent days, slot progress, and completion state in one view. It is designed for repeated use, so the important action stays obvious every time you open it.",
         bullets: [
-          "Tap cells to record completed or missed check-ins.",
-          "Reorder routines so the most important habits stay easy to reach.",
+          "Tap a square to check in, and tap it again to undo.",
+          "Drag habits into the order you want, so the important ones stay on top.",
           "Open habit detail views when you need deeper history.",
         ],
       },
@@ -246,11 +249,11 @@ export const SEO_PAGES: SeoPage[] = [
       },
       {
         title: "Theme support",
-        body: "Use light or dark mode across the public pages and dashboard surfaces.",
+        body: "Choose light or dark mode for the app and the public pages.",
       },
       {
-        title: "Offline fallback",
-        body: "Previously cached public and app surfaces can still open when connection drops.",
+        title: "Offline page",
+        body: "Once installed, screens you have already opened still load without a connection. Signing in and saving new check-ins need you to be online.",
       },
       {
         title: "Installable app",
@@ -294,9 +297,7 @@ export const SEO_PAGES: SeoPage[] = [
     heroTitle: "Compare ImproTrack with other habit tracker app styles.",
     heroDescription:
       "Some trackers are task lists, some are spreadsheets, some lean on streak pressure, and some bundle habits into a broad productivity suite. ImproTrack is focused on check-ins, routine clarity, and readable progress.",
-    heroImage: "/brand/global-statistic.png",
-    heroImageAlt:
-      "ImproTrack global statistics page showing completion summaries and progress signals",
+    heroMock: "table",
     primaryCta: { href: "/dashboard", label: "Open ImproTrack" },
     secondaryCta: { href: "/features", label: "View features" },
     proofPoints: [
@@ -436,15 +437,13 @@ export const SEO_PAGES: SeoPage[] = [
     heroTitle: "A habit tracker app for daily routines and visible progress.",
     heroDescription:
       "ImproTrack helps you create habits, check them off, and see whether your routine is getting stronger over time. It is simple enough for daily use and structured enough for meaningful review.",
-    heroImage: "/brand/dashboard-shot.png",
-    heroImageAlt:
-      "ImproTrack habit tracker dashboard with active habits and recent check-ins",
+    heroMock: "grid",
     primaryCta: { href: "/dashboard", label: "Start tracking habits" },
     secondaryCta: { href: "/daily-habit-tracker", label: "Daily tracker page" },
     proofPoints: [
       {
         title: "Create",
-        body: "Add habits with names, goals, colors, and optional descriptions.",
+        body: "Add a habit with a name, an icon, a color, and an optional description.",
       },
       {
         title: "Check in",
@@ -527,9 +526,7 @@ export const SEO_PAGES: SeoPage[] = [
     heroTitle: "A daily habit tracker that keeps check-ins quick.",
     heroDescription:
       "ImproTrack is built for the small daily moment when you record whether the habit happened. The dashboard stays readable so the tracker does not become harder than the routine.",
-    heroImage: "/brand/dashboard-shot.png",
-    heroImageAlt:
-      "ImproTrack daily habit tracker dashboard showing check-in cells for recent days",
+    heroMock: "grid",
     primaryCta: { href: "/dashboard", label: "Open daily tracker" },
     secondaryCta: { href: "/habit-tracker", label: "Habit tracker overview" },
     proofPoints: [
@@ -613,9 +610,7 @@ export const SEO_PAGES: SeoPage[] = [
     heroTitle: "A routine tracker for habits that happen in real life.",
     heroDescription:
       "Some routines happen once. Others have parts: morning, workout, reading, medication, evening reset. ImproTrack can track simple habits and multi-slot routines side by side.",
-    heroImage: "/brand/stats-shot.png",
-    heroImageAlt:
-      "ImproTrack routine tracker statistics showing progress across selected habits",
+    heroMock: "builder",
     primaryCta: { href: "/dashboard", label: "Track a routine" },
     secondaryCta: { href: "/features", label: "See feature details" },
     proofPoints: [
@@ -699,9 +694,7 @@ export const SEO_PAGES: SeoPage[] = [
     heroTitle: "A streak tracker that keeps context around consistency.",
     heroDescription:
       "Streaks are useful, but they are not the whole story. ImproTrack shows current runs alongside completion rates, trends, and weekday patterns so one missed day does not erase the signal.",
-    heroImage: "/brand/stats-shot.png",
-    heroImageAlt:
-      "ImproTrack streak tracker stats with trend charts and habit leaderboard",
+    heroMock: "streak",
     primaryCta: { href: "/dashboard", label: "Track streaks" },
     secondaryCta: { href: "/compare", label: "Compare tracker styles" },
     proofPoints: [
@@ -733,7 +726,7 @@ export const SEO_PAGES: SeoPage[] = [
     featureGrid: [
       {
         title: "Live streaks",
-        body: "See active habit streaks directly in the dashboard and stats views.",
+        body: "See the current streak next to each habit on the board, and the best live streak in stats.",
       },
       {
         title: "Best runs",
@@ -784,10 +777,8 @@ export const SEO_PAGES: SeoPage[] = [
     eyebrow: "Simple habit tracker",
     heroTitle: "A simple habit tracker without extra noise.",
     heroDescription:
-      "ImproTrack keeps the public site short and the product direct. You get a habit dashboard, progress views, archive history, and account sync without turning routine tracking into a busy workspace.",
-    heroImage: "/brand/dashboard-shot.png",
-    heroImageAlt:
-      "ImproTrack simple habit tracker board with clear rows and completion cells",
+      "ImproTrack keeps the product direct. You get a habit dashboard, progress views, archive history, and account sync without turning routine tracking into a busy workspace.",
+    heroMock: "grid",
     primaryCta: { href: "/dashboard", label: "Open simple tracker" },
     secondaryCta: { href: "/about", label: "About ImproTrack" },
     proofPoints: [

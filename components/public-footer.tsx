@@ -2,22 +2,23 @@
 
 import Link from "next/link";
 import { useTranslation } from "@/components/i18n-provider";
+import type { Translations } from "@/lib/i18n";
 
 const APP_VERSION = process.env.NEXT_PUBLIC_APP_VERSION;
 
 // Kept inline (not imported from lib/seo-pages) so the client bundle does not
 // pull in the full SEO page copy.
-const PRODUCT_LINKS = [
-  { href: "/features", label: "Features" },
-  { href: "/compare", label: "Compare" },
-  { href: "/about", label: "About" },
+const PRODUCT_LINKS: { href: string; labelKey: keyof Translations }[] = [
+  { href: "/features", labelKey: "public_footer_features" },
+  { href: "/compare", labelKey: "public_footer_compare" },
+  { href: "/about", labelKey: "public_footer_about" },
 ];
-const GUIDE_LINKS = [
-  { href: "/habit-tracker", label: "Habit Tracker App" },
-  { href: "/daily-habit-tracker", label: "Daily Habit Tracker" },
-  { href: "/routine-tracker", label: "Routine Tracker" },
-  { href: "/streak-tracker", label: "Streak Tracker" },
-  { href: "/simple-habit-tracker", label: "Simple Habit Tracker" },
+const GUIDE_LINKS: { href: string; labelKey: keyof Translations }[] = [
+  { href: "/habit-tracker", labelKey: "public_footer_guide_habit" },
+  { href: "/daily-habit-tracker", labelKey: "public_footer_guide_daily" },
+  { href: "/routine-tracker", labelKey: "public_footer_guide_routine" },
+  { href: "/streak-tracker", labelKey: "public_footer_guide_streak" },
+  { href: "/simple-habit-tracker", labelKey: "public_footer_guide_simple" },
 ];
 
 const linkClass =
@@ -45,7 +46,7 @@ export function PublicFooter() {
           <p className="font-semibold text-(--pub-ink)">{t("public_footer_product")}</p>
           {PRODUCT_LINKS.map((link) => (
             <Link key={link.href} href={link.href} className={linkClass}>
-              {link.label}
+              {t(link.labelKey)}
             </Link>
           ))}
           <Link href="/dashboard" className={linkClass}>
@@ -57,7 +58,7 @@ export function PublicFooter() {
           <p className="font-semibold text-(--pub-ink)">{t("public_footer_guides")}</p>
           {GUIDE_LINKS.map((link) => (
             <Link key={link.href} href={link.href} className={linkClass}>
-              {link.label}
+              {t(link.labelKey)}
             </Link>
           ))}
         </nav>

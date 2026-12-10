@@ -11,14 +11,11 @@ import { PublicFooter } from "@/components/public-footer";
 import { usePwaInstall } from "@/components/pwa-controller";
 import { useTranslation } from "@/components/i18n-provider";
 import { ThemeToggle } from "@/components/theme-toggle";
-import type { PublicNavLink as PublicPageNavLink } from "@/lib/public-nav";
+import {
+  PUBLIC_SECTION_LINKS,
+  type PublicNavLink as PublicPageNavLink,
+} from "@/lib/public-nav";
 
-type PublicPageShellProps = {
-  children: React.ReactNode;
-  navLinks?: PublicPageNavLink[];
-  /** Kept for callers; the header and footer always use the wide container. */
-  width?: "standard" | "wide";
-};
 
 function PublicNavLink({
   href,
@@ -51,13 +48,15 @@ function PublicNavLink({
   );
 }
 
-export function PublicPageShell({
-  children,
-  navLinks = [],
-}: PublicPageShellProps) {
+export function PublicPageShell({ children }: { children: React.ReactNode }) {
   const { t } = useTranslation();
   const { user } = useFirebaseAuth();
   const pathname = usePathname();
+  // The home-page sections: anchors on /, /#… everywhere else.
+  const navLinks = PUBLIC_SECTION_LINKS.map((link) => ({
+    href: pathname === "/" ? `#${link.id}` : `/#${link.id}`,
+    label: t(link.labelKey),
+  }));
   const mobileMenuId = useId();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { hasMounted, installMode, isInstallAvailable, requestInstall } =
@@ -95,7 +94,7 @@ export function PublicPageShell({
           {navLinks.length > 0 ? (
             <nav
               aria-label={t("public_nav_aria")}
-              className="pub-nav-track hidden items-center gap-1 rounded-full p-1 text-[14px] font-medium lg:flex"
+              className="pub-nav-track hidden items-center gap-1 rounded-full p-1 text-[14px] font-medium xl:flex"
             >
               {navLinks.map((link) => (
                 <PublicNavLink
@@ -145,7 +144,7 @@ export function PublicPageShell({
               aria-controls={mobileMenuId}
               aria-label={mobileMenuOpen ? t("close_menu") : t("open_menu")}
               onClick={() => setMobileMenuOpen((open) => !open)}
-              className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-(--pub-border) text-(--pub-ink) lg:hidden"
+              className="inline-flex h-11 w-11 flex-none items-center justify-center rounded-full border border-(--pub-border) text-(--pub-ink) xl:hidden"
             >
               {mobileMenuOpen ? (
                 <X className="h-4 w-4" strokeWidth={1.8} aria-hidden="true" />
@@ -158,7 +157,7 @@ export function PublicPageShell({
 
         <div
           id={mobileMenuId}
-          className={`${mobileMenuOpen ? "block" : "hidden"} border-t border-(--pub-line) lg:hidden`}
+          className={`${mobileMenuOpen ? "block" : "hidden"} border-t border-(--pub-line) xl:hidden`}
         >
           <div className="mx-auto max-w-[1240px] px-4 py-3 sm:px-6 md:px-12">
             {navLinks.length > 0 ? (
@@ -197,7 +196,9 @@ export function PublicPageShell({
                 <ThemeToggle showLabel={false} />
                 <LanguageSwitcher />
               </div>
-              <AuthControls variant="landing" />
+              <div className="lg:hidden">
+                <AuthControls variant="landing" />
+              </div>
             </div>
           </div>
         </div>

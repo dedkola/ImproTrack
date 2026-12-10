@@ -1,6 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { TriangleAlert } from "lucide-react";
+import { useState, type CSSProperties } from "react";
 import { AuthControls } from "@/components/auth-controls";
 import { useFirebaseAuth } from "@/components/firebase-auth-provider";
 import { Sidebar, SidebarToggle } from "@/components/sidebar";
@@ -16,6 +18,48 @@ import {
   useHabits,
 } from "@/lib/storage";
 import { HabitDefinition } from "@/lib/habits";
+
+/** Header and footer around the screens shown before the dashboard opens. */
+function GateLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="pub-page flex min-h-screen flex-col">
+      <header className="pub-header sticky top-0 z-40">
+        <div className="lp-w flex h-14 items-center gap-3">
+          <Link href="/" className="flex items-center gap-2.5">
+            <img src="/logo.svg" alt="" className="h-8 w-8" />
+            <span className="pub-display text-[19px] tracking-[-0.02em]">ImproTrack</span>
+          </Link>
+          <ThemeToggle className="ms-auto" showLabel={false} />
+        </div>
+      </header>
+      <main className="lp-gate">{children}</main>
+      <Footer />
+    </div>
+  );
+}
+
+/** A decorative week of check-ins above the sign-in card. */
+const GATE_ROWS = [
+  { color: "#6d28d9", cells: [1, 1, 0, 1, 1, 1, 0] },
+  { color: "#ea580c", cells: [1, 0, 1, 1, 0, 1, 1] },
+  { color: "#059669", cells: [0, 1, 1, 1, 1, 0, 1] },
+];
+
+function GatePreview() {
+  return (
+    <div className="lp-gate-grid" aria-hidden="true">
+      {GATE_ROWS.map((row, rowIndex) =>
+        row.cells.map((isOn, day) => (
+          <span
+            key={`${rowIndex}-${day}`}
+            className={isOn ? "is-on" : ""}
+            style={{ "--c": row.color, "--i": rowIndex * 7 + day } as CSSProperties}
+          />
+        )),
+      )}
+    </div>
+  );
+}
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
@@ -60,89 +104,44 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
 
   if (isAuthLoading || (user && isLoading)) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <div className="header-bar sticky top-0 z-40">
-          <div className="page-shell flex h-[3.25rem] items-center sm:h-14">
-            <span className="font-display text-[15px] font-semibold text-ink-950 sm:text-[16px]">
-              ImproTrack
-            </span>
-            <ThemeToggle className="ml-auto" showLabel={false} />
+      <GateLayout>
+        <div className="lp-gate-load" role="status">
+          <div className="flex items-center gap-2" aria-hidden="true">
+            <span className="loading-dot" />
+            <span className="loading-dot" />
+            <span className="loading-dot" />
           </div>
+          <p>{t("app_loading")}</p>
         </div>
-
-        <main className="page-shell flex flex-1 items-center justify-center py-8">
-          <div className="flex flex-col items-center gap-5">
-            <div className="flex items-center gap-2">
-              <span className="loading-dot" />
-              <span className="loading-dot" />
-              <span className="loading-dot" />
-            </div>
-            <p className="text-[15px] text-ink-600">{t("app_loading")}</p>
-          </div>
-        </main>
-
-        <Footer />
-      </div>
+      </GateLayout>
     );
   }
 
   if (!user) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <div className="header-bar sticky top-0 z-40">
-          <div className="page-shell flex h-[3.25rem] items-center sm:h-14">
-            <span className="font-display text-[15px] font-semibold text-ink-950 sm:text-[16px]">
-              ImproTrack
-            </span>
-            <ThemeToggle className="ml-auto" showLabel={false} />
-          </div>
+      <GateLayout>
+        <div className="lp-gate-card">
+          <GatePreview />
+          <h1 className="pub-display lp-gate-title">{t("app_sign_in_title")}</h1>
+          <p>{t("app_sign_in_description")}</p>
+          <AuthControls variant="panel" />
         </div>
-
-        <main className="page-shell flex flex-1 items-center justify-center py-8">
-          <div className="surface-panel flex max-w-2xl flex-col items-center gap-4 rounded-[28px] px-8 py-10 text-center">
-            <span className="text-[34px]">🔐</span>
-            <h1 className="font-display text-[30px] font-semibold tracking-tight text-ink-950">
-              {t("app_sign_in_title")}
-            </h1>
-            <p className="max-w-xl text-[15px] leading-7 text-ink-700">
-              {t("app_sign_in_description")}
-            </p>
-            <AuthControls variant="panel" />
-          </div>
-        </main>
-
-        <Footer />
-      </div>
+      </GateLayout>
     );
   }
 
   if (bootstrapError) {
     return (
-      <div className="flex min-h-screen flex-col">
-        <div className="header-bar sticky top-0 z-40">
-          <div className="page-shell flex h-[3.25rem] items-center sm:h-14">
-            <span className="font-display text-[15px] font-semibold text-ink-950 sm:text-[16px]">
-              ImproTrack
-            </span>
-            <ThemeToggle className="ml-auto" showLabel={false} />
-          </div>
+      <GateLayout>
+        <div className="lp-gate-card">
+          <span className="lp-gate-icon" aria-hidden="true">
+            <TriangleAlert size={24} />
+          </span>
+          <h1 className="pub-display lp-gate-title">{t("app_firestore_not_ready")}</h1>
+          <p>{bootstrapError.message}</p>
+          <AuthControls variant="panel" />
         </div>
-
-        <main className="page-shell flex flex-1 items-center justify-center py-8">
-          <div className="surface-panel flex max-w-2xl flex-col items-center gap-4 rounded-[28px] px-8 py-10 text-center">
-            <span className="text-[34px]">⚠️</span>
-            <h1 className="font-display text-[30px] font-semibold tracking-tight text-ink-950">
-              {t("app_firestore_not_ready")}
-            </h1>
-            <p className="max-w-xl text-[15px] leading-7 text-ink-700">
-              {bootstrapError.message}
-            </p>
-            <AuthControls variant="panel" />
-          </div>
-        </main>
-
-        <Footer />
-      </div>
+      </GateLayout>
     );
   }
 
